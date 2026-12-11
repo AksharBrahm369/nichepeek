@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+:root {
+  --bg: #050816;
+  --surface: #0b1224;
+  --surface-2: #111a33;
+  --line: #1f2b4a;
+  --ink: #e8eefc;
+  --muted: #9aa8c7;
+  --accent: #22d3ee;
+  --accent-ink: #03131a;
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hero glow, drawn once behind the top of the page. */
+.hero-glow {
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(34, 211, 238, 0.14), transparent 70%),
+    radial-gradient(40% 40% at 85% 20%, rgba(99, 102, 241, 0.12), transparent 70%);
+}
+
+.field {
+  width: 100%;
+  border-radius: 0.6rem;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  padding: 0.7rem 0.85rem;
+  color: var(--ink);
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.field::placeholder {
+  color: #64739a;
+}
+
+.field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+}
+
+.field[aria-invalid="true"] {
+  border-color: #f43f5e;
+}
+
+@media print {
+  :root {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f4f6fa;
+    --line: #d5dbe7;
+    --ink: #0b1224;
+    --muted: #4a5672;
+    --accent: #0e7490;
+    --accent-ink: #ffffff;
+    color-scheme: light;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
+
+  .hero-glow {
+    background: none;
+  }
+
+  @page {
+    margin: 14mm;
+  }
+}
