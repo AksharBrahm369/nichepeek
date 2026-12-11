@@ -4,6 +4,8 @@ import { enforceEvidence } from "@/lib/analysis/evidence";
 import { findPricingLink, htmlToText } from "@/lib/sources/html";
 import { parseRobots } from "@/lib/sources/robots";
 import { parseJsonText } from "@/lib/utils/json";
+import { pageMentionsName, quoteAppears, quoteContainsNumber } from "@/lib/analysis/quotes";
+import { priorityLevel, toMonthly } from "@/lib/analysis/scoring";
 import { intakeFormSchema, splitList, toIntake } from "@/lib/schemas/intake";
 import { reportSchema, type Report } from "@/lib/schemas/report";
 import sample from "@/data/samples/sample-report.json";
@@ -96,18 +98,62 @@ describe("sample report", () => {
 });
 
 describe("evidence rule", () => {
-  it("removes facts with unknown sources", () => {
+  it("removes facts with unknown sources and prunes unused sources", () => {
     const report = reportSchema.parse(sample) as Report;
     const tampered: Report = {
       ...report,
       competitors: report.competitors.map((c, i) =>
-        i === 0 ? { ...c, pricing: { ...c.pricing, sourceIds: ["S999"] }, weaknesses: [{ value: "Made up", sourceIds: ["S999"] }] } : c,
+        i === 0
+          ? { ...c, pricing: { ...c.pricing, sourceIds: ["S999"] }, weaknesses: [{ value: "Made up", sourceIds: ["S999"], quote: null, kind: "stated" }] }
+          : c,
       ),
       gaps: [...report.gaps, { ...report.gaps[0], id: "G9", evidenceSourceIds: ["S999"] }],
+      sources: [...report.sources, { id: "S50", url: "https://unused.example", title: "Unused", sourceType: "article", checkedAt: "2026-12-11" }],
     };
     const cleaned = enforceEvidence(tampered);
-    expect(cleaned.competitors[0].pricing.value).toBeNull();
+    expect(cleaned.competitors[0].pricing.summary).toBeNull();
     expect(cleaned.competitors[0].weaknesses).toEqual([]);
     expect(cleaned.gaps.find((g) => g.id === "G9")).toBeUndefined();
+    expect(cleaned.sources.find((s) => s.id === "S50")).toBeUndefined();
+  });
+});
+
+describe("quote checks", () => {
+  const page = "Pricing\nStarter: ₹499 a month. No free plan.\nAgency: ₹1,499 a month for up to 10 users.\nTrusted by small teams across India.";
+
+  it("accepts exact quotes despite punctuation and case", () => {
+    expect(quoteAppears("starter ₹499 a month", page)).toBe(true);
+    expect(quoteAppears("Trusted by small teams across India", page)).toBe(true);
+  });
+
+  it("rejects paraphrases and invented text", () => {
+    expect(quoteAppears("Trusted by 10 million users", page)).toBe(false);
+    expect(quoteAppears("Starter costs 499 rupees", page)).toBe(false);
+    expect(quoteAppears("", page)).toBe(false);
+    expect(quoteAppears(null, page)).toBe(false);
+  });
+
+  it("checks that a price is inside its quote", () => {
+    expect(quoteContainsNumber("Agency: ₹1,499 a month", 1499)).toBe(true);
+    expect(quoteContainsNumber("Starter: ₹499 a month", 499)).toBe(true);
+    expect(quoteContainsNumber("Starter: ₹499 a month", 49)).toBe(false);
+    expect(quoteContainsNumber("$12.50 per seat", 12.5)).toBe(true);
+  });
+
+  it("confirms a page belongs to the named product", () => {
+    expect(pageMentionsName("Zoho Invoice", "Zoho Invoice makes billing easy", "https://www.zoho.com/in/invoice/")).toBe(true);
+    expect(pageMentionsName("PayPing", "Get paid faster", "https://payping.io/")).toBe(true);
+    expect(pageMentionsName("FakeCo", "Holiday homes by the sea", "https://holidayhomes.test/")).toBe(false);
+  });
+});
+
+describe("plain-language helpers", () => {
+  it("turns scores into levels and yearly prices into monthly ones", () => {
+    expect(priorityLevel(375)).toBe("high");
+    expect(priorityLevel(80)).toBe("medium");
+    expect(priorityLevel(9)).toBe("low");
+    expect(toMonthly(1200, "year")).toBe(100);
+    expect(toMonthly(499, "month")).toBe(499);
+    expect(toMonthly(499, "one_time")).toBeNull();
   });
 });

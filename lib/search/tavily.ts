@@ -1,36 +1,26 @@
-const SEARCH_TIMEOUT_MS = 30_000;
+import type { SearchResult } from "./types";
 
-export interface SearchResult {
-  title: string;
-  url: string;
-  content: string;
-}
+const TIMEOUT_MS = 30_000;
 
 function baseUrl(): string {
   return process.env.TAVILY_BASE_URL || "https://api.tavily.com";
 }
 
-function apiKey(): string {
-  const key = process.env.TAVILY_API_KEY;
-  if (!key) throw new Error("TAVILY_API_KEY is not set");
-  return key;
-}
-
-export function isSearchConfigured(): boolean {
+export function isTavilyConfigured(): boolean {
   return Boolean(process.env.TAVILY_API_KEY);
 }
 
-export async function searchWeb(query: string, maxResults = 8): Promise<SearchResult[]> {
+export async function tavilySearch(query: string, maxResults = 8): Promise<SearchResult[]> {
   const response = await fetch(`${baseUrl()}/search`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey()}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
     body: JSON.stringify({ query, max_results: maxResults, search_depth: "basic" }),
-    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
 
   if (!response.ok) {
     const body = await response.text().catch(() => "");
-    throw new Error(`Search failed (${response.status}): ${body.slice(0, 200)}`);
+    throw new Error(`Tavily search failed (${response.status}): ${body.slice(0, 200)}`);
   }
 
   const data = (await response.json()) as { results?: Partial<SearchResult>[] };
@@ -40,21 +30,21 @@ export async function searchWeb(query: string, maxResults = 8): Promise<SearchRe
 }
 
 /**
- * Fallback reader for pages our own fetch could not read (for example, sites that
- * block plain HTTP clients or render text with JavaScript).
+ * Reads a page that our own fetch could not (sites that block plain HTTP clients
+ * or only render text with JavaScript). Returns null when not configured or on failure.
  */
-export async function extractPage(url: string): Promise<string | null> {
+export async function tavilyExtract(url: string): Promise<string | null> {
+  if (!isTavilyConfigured()) return null;
   try {
     const response = await fetch(`${baseUrl()}/extract`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey()}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
       body: JSON.stringify({ urls: [url] }),
-      signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) return null;
-    const data = (await response.json()) as { results?: { url: string; raw_content?: string }[] };
-    const text = data.results?.[0]?.raw_content?.trim();
-    return text ? text : null;
+    const data = (await response.json()) as { results?: { raw_content?: string }[] };
+    return data.results?.[0]?.raw_content?.trim() || null;
   } catch {
     return null;
   }

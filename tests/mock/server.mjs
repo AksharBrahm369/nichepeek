@@ -7,6 +7,7 @@ const sites = {
   payping: "http://127.0.0.1:4011",
   duedesk: "http://127.0.0.1:4012",
   billbooks: "http://127.0.0.1:4013",
+  fakeco: "http://127.0.0.1:4014",
   dead: "http://127.0.0.1:4019",
 };
 
@@ -28,7 +29,7 @@ function handler(req, res) {
   });
 }
 
-for (const port of [API_PORT, 4011, 4012, 4013]) {
+for (const port of [API_PORT, 4011, 4012, 4013, 4014]) {
   http.createServer(handler).listen(port, "127.0.0.1");
 }
 console.log("mock services ready");

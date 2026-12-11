@@ -2,7 +2,7 @@ import { runAnalysis } from "@/lib/analysis/pipeline";
 import { getAiConfig } from "@/lib/ai/config";
 import { intakeFormSchema, toIntake } from "@/lib/schemas/intake";
 import type { AnalyzeEvent } from "@/lib/schemas/report";
-import { isSearchConfigured } from "@/lib/search/tavily";
+import { isSearchConfigured } from "@/lib/search";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,9 +40,10 @@ export async function POST(request: Request) {
       };
 
       try {
-        const report = await runAnalysis(intake, (stage, message) =>
-          send({ type: "progress", stage, message }),
-        );
+        const report = await runAnalysis(intake, {
+          progress: (stage, message) => send({ type: "progress", stage, message }),
+          found: (name, url) => send({ type: "found", name, url }),
+        });
         send({ type: "result", report });
       } catch (error) {
         console.error("[analyze]", error);
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
 
 function missingConfig(): string[] {
   const missing: string[] = [];
-  if (!isSearchConfigured()) missing.push("TAVILY_API_KEY");
+  if (!isSearchConfigured()) missing.push("SERPER_API_KEY (or TAVILY_API_KEY)");
   if (!getAiConfig()) {
     missing.push(process.env.AI_PROVIDER === "anthropic" ? "ANTHROPIC_API_KEY" : "GEMINI_API_KEY");
   }
@@ -74,7 +75,12 @@ function missingConfig(): string[] {
 function friendlyError(error: unknown): string {
   const message = error instanceof Error ? error.message : "Something went wrong.";
   if (/\(401\)|\(403\)/.test(message)) return "An API key was rejected. Check the keys in .env.local.";
-  if (/\(429\)/.test(message)) return "An API rate limit was reached. Wait a minute and try again.";
+  if (/\((429|503)\)/.test(message)) {
+    const retry = message.match(/Retry after (\d+) seconds\./)?.[1];
+    return retry
+      ? `An API rate limit was reached. Try again in ${retry} seconds.`
+      : "An API rate limit was reached. Gemini did not provide an exact reset time; try again shortly.";
+  }
   if (/timeout|aborted/i.test(message)) return "A service took too long to respond. Please try again.";
   return message;
 }

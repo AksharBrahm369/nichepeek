@@ -46,10 +46,8 @@ export function scorePriority(parts: PriorityParts) {
     hardToCopy: clamp(parts.hardToCopy, 1, 5),
     fit: clamp(parts.fit, 1, 5),
   };
-  return {
-    ...scored,
-    score: scored.pain * scored.rivalsWeakness * scored.hardToCopy * scored.fit,
-  };
+  const score = scored.pain * scored.rivalsWeakness * scored.hardToCopy * scored.fit;
+  return { ...scored, score, level: priorityLevel(score) };
 }
 
 /** Maps free text from the model onto one of the allowed values. */
@@ -63,4 +61,19 @@ export function pickEnum<T extends string>(
     .trim()
     .replace(/[\s-]+/g, "_");
   return (allowed as readonly string[]).includes(normalized) ? (normalized as T) : fallback;
+}
+
+/** Turns the 1-625 priority score into words people understand. */
+export function priorityLevel(score: number): "high" | "medium" | "low" {
+  if (score >= 200) return "high";
+  if (score >= 60) return "medium";
+  return "low";
+}
+
+/** Converts an entry price into a monthly figure so competitors can be compared. */
+export function toMonthly(price: number | null, period: string): number | null {
+  if (price === null || !Number.isFinite(price)) return null;
+  if (period === "month") return price;
+  if (period === "year") return Math.round((price / 12) * 100) / 100;
+  return null;
 }

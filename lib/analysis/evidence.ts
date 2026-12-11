@@ -1,8 +1,12 @@
 import type { Report } from "@/lib/schemas/report";
 
 /**
- * Enforces the evidence rule: a fact without a valid source is removed or shown as unknown.
- * Unknown source IDs (for example, ones the model invented) are dropped first.
+ * The evidence rule, applied to the finished report:
+ * - source IDs that do not exist are dropped;
+ * - a fact left with no source becomes "not stated" or is removed;
+ * - a competitor with no verified facts at all is removed;
+ * - sources nothing refers to are removed, so every listed source is used.
+ * Quote checks happen earlier, in the teardown step, where the page text is available.
  */
 export function enforceEvidence(report: Report): Report {
   const validIds = new Set(report.sources.map((s) => s.id));
@@ -10,38 +14,33 @@ export function enforceEvidence(report: Report): Report {
 
   const competitors = report.competitors
     .map((c) => {
-      const positioning = keep(c.positioningLine.sourceIds);
+      const headline = keep(c.headline.sourceIds);
       const audience = keep(c.targetAudience.sourceIds);
-      const features = keep(c.mainFeatures.sourceIds);
       const pricing = keep(c.pricing.sourceIds);
-
       return {
         ...c,
-        positioningLine: positioning.length ? { ...c.positioningLine, sourceIds: positioning } : { value: null, sourceIds: [] },
-        targetAudience: audience.length ? { ...c.targetAudience, sourceIds: audience } : { value: null, sourceIds: [] },
-        mainFeatures:
-          features.length && c.mainFeatures.value?.length
-            ? { ...c.mainFeatures, sourceIds: features }
-            : { value: null, sourceIds: [] },
+        headline: headline.length ? { ...c.headline, sourceIds: headline } : { value: null, sourceIds: [], quote: null },
+        targetAudience: audience.length ? { ...c.targetAudience, sourceIds: audience } : { value: null, sourceIds: [], quote: null },
+        features: c.features.map((f) => ({ ...f, sourceIds: keep(f.sourceIds) })).filter((f) => f.sourceIds.length > 0),
         pricing: pricing.length
           ? { ...c.pricing, sourceIds: pricing }
-          : { value: null, entryPriceMonthly: null, currency: null, hasFreePlan: null, sourceIds: [] },
-        strengths: c.strengths
-          .map((s) => ({ ...s, sourceIds: keep(s.sourceIds) }))
-          .filter((s) => s.sourceIds.length > 0),
-        weaknesses: c.weaknesses
-          .map((w) => ({ ...w, sourceIds: keep(w.sourceIds) }))
-          .filter((w) => w.sourceIds.length > 0),
+          : { summary: null, entryPrice: null, currency: null, billingPeriod: "unknown" as const, monthlyPrice: null, hasFreePlan: null, hasFreeTrial: null, sourceIds: [], quote: null },
+        strengths: c.strengths.map((s) => ({ ...s, sourceIds: keep(s.sourceIds) })).filter((s) => s.sourceIds.length > 0),
+        weaknesses: c.weaknesses.map((w) => ({ ...w, sourceIds: keep(w.sourceIds) })).filter((w) => w.sourceIds.length > 0),
+        customerVoice: c.customerVoice.filter((v) => validIds.has(v.sourceId)),
       };
     })
-    // A competitor with no surviving evidence at all is not verified.
-    .filter((c) =>
-      [c.positioningLine, c.targetAudience, c.mainFeatures, c.pricing].some((claim) => claim.sourceIds.length > 0),
+    .filter(
+      (c) =>
+        c.headline.sourceIds.length > 0 ||
+        c.targetAudience.sourceIds.length > 0 ||
+        c.features.length > 0 ||
+        c.pricing.sourceIds.length > 0,
     );
 
   const competitorIds = new Set(competitors.map((c) => c.id));
 
-  return {
+  const cleaned: Report = {
     ...report,
     competitors,
     featureGrid: {
@@ -61,4 +60,25 @@ export function enforceEvidence(report: Report): Report {
       sourceIds: keep(report.answerToBiggestQuestion.sourceIds),
     },
   };
+
+  return { ...cleaned, sources: cleaned.sources.filter((s) => referencedIds(cleaned).has(s.id)) };
+}
+
+function referencedIds(report: Report): Set<string> {
+  const ids = new Set<string>();
+  const add = (list: string[] | undefined) => list?.forEach((id) => ids.add(id));
+  for (const c of report.competitors) {
+    add(c.headline.sourceIds);
+    add(c.targetAudience.sourceIds);
+    add(c.pricing.sourceIds);
+    c.features.forEach((f) => add(f.sourceIds));
+    c.strengths.forEach((s) => add(s.sourceIds));
+    c.weaknesses.forEach((w) => add(w.sourceIds));
+    c.customerVoice.forEach((v) => ids.add(v.sourceId));
+  }
+  report.featureGrid.rows.forEach((r) => add(r.sourceIds));
+  report.gaps.forEach((g) => add(g.evidenceSourceIds));
+  report.moreImportantThanGaps.forEach((m) => add(m.sourceIds));
+  add(report.answerToBiggestQuestion.sourceIds);
+  return ids;
 }

@@ -4,6 +4,7 @@ export interface AiConfig {
   provider: AiProvider;
   apiKey: string;
   model: string;
+  fallbackModel?: string;
   baseUrl: string;
 }
 
@@ -28,6 +29,7 @@ export function getAiConfig(): AiConfig | null {
     provider: "gemini",
     apiKey,
     model: process.env.GEMINI_MODEL || "gemini-flash-latest",
+    fallbackModel: process.env.GEMINI_FALLBACK_MODEL || "gemini-3.8-flash",
     baseUrl: process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com",
   };
 }

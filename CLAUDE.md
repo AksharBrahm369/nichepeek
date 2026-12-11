@@ -11,10 +11,10 @@ Read this file before every task. If a request conflicts with these rules, stop 
 | Area | Choice |
 |---|---|
 | Framework | Next.js 16 (App Router), TypeScript in strict mode |
-| Styling | Tailwind CSS 4, theme colours defined in `app/globals.css` (`bg`, `surface`, `surface-2`, `line`, `ink`, `muted`, `accent`) |
+| Styling | Tailwind CSS 4. Theme colours in `app/globals.css`: `paper`, `card`, `ink`, `ink-2`, `rule`, `cobalt`, `cobalt-soft`, `mark` (highlighter), `risk`, `good`, `caution`. Fonts: Bricolage Grotesque (headings), Public Sans (text), self-hosted through @fontsource. |
 | Forms | React Hook Form + Zod |
 | Validation | Zod schemas for every input, API request and AI output |
-| Web search | Tavily (`lib/search/tavily.ts`) |
+| Web search | Google results through Serper (`lib/search/google.ts`), with Tavily as an optional second source and page reader (`lib/search/tavily.ts`). Google's own Custom Search JSON API is closed to new customers. |
 | AI | Gemini or Anthropic, chosen by `AI_PROVIDER`, called only through `lib/ai/` |
 | Report storage | The browser (`lib/storage.ts`), plus JSON download and print to PDF |
 | Tests | Vitest, with stand-in services in `tests/mock/` |
@@ -105,6 +105,11 @@ The Zod schema for this form lives in `lib/schemas/intake.ts` and is the single 
 
 ### Evidence
 
+- Every fact about a competitor carries an exact quote from the page it came from. `lib/analysis/quotes.ts` checks the quote is really on that page; if not, the fact is dropped and the report says "Not stated". Never weaken this check.
+- A price is kept only if the number itself is inside the verified quote.
+- A competitor's website is confirmed (Google knowledge panel or a matching result, and the page must mention the product name) before anything is read from it.
+- Customer voice comes only from review-site and forum results, quoted exactly.
+
 - Every factual claim about a competitor (feature, price, audience, positioning) must reference at least one source by `sourceId`.
 - A source records: URL, page title, source type, and the date it was checked.
 - Prefer the competitor's own website. Review sites and articles are secondary.
@@ -186,6 +191,10 @@ Every report ends with a direct answer to the user's `biggestQuestion`.
 ---
 
 ## 10. UI rules
+
+- Plain words for people with no business training: "Very close to you", "Do this now", "Price not public". No jargon, no raw scores without words.
+- Facts are cited with numbered footnotes that link to the source list. The source list shows the exact words used, highlighted.
+- Design: left-aligned, one highlighter accent for the most important findings, cobalt for actions. No gradients-as-decoration, no all-caps labels, no emoji.
 
 - Readable first: large clear headings, generous spacing, one accent colour.
 - Every competitor fact shows its source link and date next to it.

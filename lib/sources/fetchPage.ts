@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { extractPage } from "@/lib/search/tavily";
-import { extractTitle, findPricingLink, htmlToText } from "./html";
+import { tavilyExtract as extractPage } from "@/lib/search/tavily";
+import { extractTitle, findFeaturesLink, findPricingLink, htmlToText } from "./html";
 import { isAllowedByRobots } from "./robots";
 
 const USER_AGENT = "Mozilla/5.0 (compatible; NichePeekBot/1.0; competitor research)";
@@ -14,6 +14,7 @@ export interface FetchedPage {
   text: string;
   contentHash: string;
   pricingUrl: string | null;
+  featuresUrl: string | null;
 }
 
 export type FetchOutcome =
@@ -71,6 +72,7 @@ export async function fetchPage(url: string): Promise<FetchOutcome> {
       text,
       contentHash: createHash("sha256").update(text).digest("hex").slice(0, 16),
       pricingUrl: html ? findPricingLink(html, finalUrl) : null,
+      featuresUrl: html ? findFeaturesLink(html, finalUrl) : null,
     },
   };
 }

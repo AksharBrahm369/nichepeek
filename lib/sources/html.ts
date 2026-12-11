@@ -55,18 +55,20 @@ export function htmlToText(html: string): string {
   return description ? `${description}\n${text}` : text;
 }
 
-/** Finds a pricing or plans page linked from the page, on the same site. */
-export function findPricingLink(html: string, pageUrl: string): string | null {
+/** Finds a same-site link whose address or label matches `pattern`. */
+export function findLink(html: string, pageUrl: string, pattern: RegExp): string | null {
   const base = new URL(pageUrl);
+  const sameSite = (host: string) => host.replace(/^www\./, "") === base.hostname.replace(/^www\./, "");
   const anchors = html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi);
 
   for (const [, href, inner] of anchors) {
-    const label = inner.replace(/<[^>]+>/g, " ").toLowerCase();
-    if (!/pricing|plans|price/i.test(href) && !/pricing|plans/.test(label)) continue;
+    const label = inner.replace(/<[^>]+>/g, " ").trim();
+    if (!pattern.test(href) && !pattern.test(label)) continue;
     try {
       const url = new URL(href, base);
-      if (url.hostname.replace(/^www\./, "") !== base.hostname.replace(/^www\./, "")) continue;
-      if (url.toString() === base.toString()) continue;
+      if (!/^https?:$/.test(url.protocol) || !sameSite(url.hostname)) continue;
+      if (url.pathname === base.pathname) continue;
+      url.hash = "";
       return url.toString();
     } catch {
       continue;
@@ -74,3 +76,9 @@ export function findPricingLink(html: string, pageUrl: string): string | null {
   }
   return null;
 }
+
+export const findPricingLink = (html: string, pageUrl: string) =>
+  findLink(html, pageUrl, /\b(pricing|plans?|prices?)\b/i);
+
+export const findFeaturesLink = (html: string, pageUrl: string) =>
+  findLink(html, pageUrl, /\b(features?|product|how it works|solutions?)\b/i);

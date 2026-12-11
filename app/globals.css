@@ -1,98 +1,236 @@
 @import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/standard.css";
+@import "@fontsource-variable/public-sans/wght.css";
 
 @theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-line: var(--line);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
   --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-ink: var(--accent-ink);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --color-ink-2: var(--ink-2);
+  --color-rule: var(--rule);
+  --color-cobalt: var(--cobalt);
+  --color-cobalt-soft: var(--cobalt-soft);
+  --color-mark: var(--mark);
+  --color-risk: var(--risk);
+  --color-good: var(--good);
+  --color-caution: var(--caution);
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Public Sans Variable", "Public Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --bg: #050816;
-  --surface: #0b1224;
-  --surface-2: #111a33;
-  --line: #1f2b4a;
-  --ink: #e8eefc;
-  --muted: #9aa8c7;
-  --accent: #22d3ee;
-  --accent-ink: #03131a;
-  color-scheme: dark;
+  --paper: #f3f5f8;
+  --card: #ffffff;
+  --ink: #172033;
+  --ink-2: #4b5568;
+  --rule: #d7dce5;
+  --cobalt: #2340c8;
+  --cobalt-soft: #e8ecfb;
+  --mark: #ffe066;
+  --risk: #b42318;
+  --good: #1f7a4a;
+  --caution: #9a6408;
+  color-scheme: light;
 }
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--bg);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Hero glow, drawn once behind the top of the page. */
-.hero-glow {
-  background:
-    radial-gradient(60% 50% at 50% 0%, rgba(34, 211, 238, 0.14), transparent 70%),
-    radial-gradient(40% 40% at 85% 20%, rgba(99, 102, 241, 0.12), transparent 70%);
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cobalt);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--mark);
+}
+
+/* The highlighter: a hand-drawn-looking swipe behind the words that matter most. */
+.mark {
+  background-image: linear-gradient(
+    180deg,
+    transparent 50%,
+    var(--mark) 50%,
+    var(--mark) 90%,
+    transparent 90%
+  );
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 0.15em;
+  margin: 0 -0.15em;
+  border-radius: 0.2em;
 }
 
 .field {
   width: 100%;
-  border-radius: 0.6rem;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
+  border-radius: 8px;
+  border: 1.5px solid var(--rule);
+  background: var(--card);
   padding: 0.7rem 0.85rem;
   color: var(--ink);
-  font-size: 0.95rem;
-  outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  font-size: 1rem;
+  transition: border-color 0.15s;
 }
 
 .field::placeholder {
-  color: #64739a;
+  color: #8a93a6;
+}
+
+.field:hover {
+  border-color: #b6bdcb;
 }
 
 .field:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
+  outline: none;
+  border-color: var(--cobalt);
+  box-shadow: 0 0 0 3px var(--cobalt-soft);
 }
 
 .field[aria-invalid="true"] {
-  border-color: #f43f5e;
+  border-color: var(--risk);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+  padding: 0.7rem 1.15rem;
+  font-weight: 600;
+  font-size: 0.98rem;
+  line-height: 1.2;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn-primary {
+  background: var(--cobalt);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #1a32a6;
+}
+
+.btn-primary:disabled {
+  background: #9aa6d8;
+  cursor: not-allowed;
+}
+
+.btn-quiet {
+  border: 1.5px solid var(--rule);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.btn-quiet:hover {
+  border-color: var(--ink);
+}
+
+.link {
+  color: var(--cobalt);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Footnote markers that link a fact to its source. */
+.fn {
+  font-size: 0.68em;
+  font-weight: 700;
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 0.1em;
+  color: var(--cobalt);
+  text-decoration: none;
+  padding: 0 0.1em;
+}
+
+.fn:hover {
+  text-decoration: underline;
+}
+
+@keyframes plot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.plot-point {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: plot-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .plot-point {
+    animation: none;
+  }
 }
 
 @media print {
   :root {
-    --bg: #ffffff;
-    --surface: #ffffff;
-    --surface-2: #f4f6fa;
-    --line: #d5dbe7;
-    --ink: #0b1224;
-    --muted: #4a5672;
-    --accent: #0e7490;
-    --accent-ink: #ffffff;
-    color-scheme: light;
+    --paper: #ffffff;
   }
-
+  body {
+    font-size: 10.5pt;
+  }
   .no-print {
     display: none !important;
   }
-
-  .print-break-inside-avoid {
+  .print-show {
+    display: block !important;
+  }
+  .avoid-break {
     break-inside: avoid;
   }
-
-  .hero-glow {
-    background: none;
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
   }
-
+  a {
+    color: inherit;
+  }
   @page {
-    margin: 14mm;
+    margin: 14mm 14mm 16mm;
   }
 }

@@ -1,5 +1,5 @@
 import { getAiConfig } from "@/lib/ai/config";
-import { isSearchConfigured } from "@/lib/search/tavily";
+import { isSearchConfigured } from "@/lib/search";
 
 /** Server-side check used by pages to tell the user what still needs setting up. */
 export function getSetupStatus() {

@@ -5,6 +5,7 @@ import type { AnalyzeEvent, AnalyzeStage, Report } from "@/lib/schemas/report";
 
 interface Handlers {
   onProgress: (stage: AnalyzeStage, message: string) => void;
+  onFound?: (name: string, url: string | null) => void;
 }
 
 /** Starts an analysis and reads the streamed progress until the report arrives. */
@@ -37,6 +38,7 @@ export async function requestAnalysis(form: IntakeForm, handlers: Handlers): Pro
 
       const event = JSON.parse(line) as AnalyzeEvent;
       if (event.type === "progress") handlers.onProgress(event.stage, event.message);
+      if (event.type === "found") handlers.onFound?.(event.name, event.url);
       if (event.type === "error") throw new Error(event.message);
       if (event.type === "result") return event.report;
     }

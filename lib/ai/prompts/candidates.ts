@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Intake } from "@/lib/schemas/intake";
-import type { SearchResult } from "@/lib/search/tavily";
+import type { SearchResult } from "@/lib/search";
 import { describeIntake } from "./shared";
 
 export const candidatesOutputSchema = z.object({
@@ -8,44 +8,40 @@ export const candidatesOutputSchema = z.object({
     .array(
       z.object({
         name: z.string().min(1),
-        productName: z.string().optional(),
         websiteUrl: z.string().nullable().optional(),
         type: z.string(),
         resultRefs: z.array(z.string()).default([]),
-        reason: z.string().optional(),
+        mentions: z.coerce.number().default(1),
       }),
     )
-    .max(10),
+    .max(12),
 });
 
 export type CandidateOutput = z.infer<typeof candidatesOutputSchema>["competitors"][number];
 
 export const CANDIDATES_SYSTEM =
-  "TASK: candidates. You pick real competitors from web search results. You never invent a product.";
+  "TASK: candidates. You pick real competing products out of Google results. You never invent a product.";
 
 export function candidatesPrompt(intake: Intake, results: { ref: string; result: SearchResult }[]): string {
-  const list = results
-    .map(({ ref, result }) => `[${ref}] ${result.title}\n${result.url}\n${result.content}`)
-    .join("\n\n");
+  const list = results.map(({ ref, result }) => `[${ref}] ${result.title}\n${result.url}\n${result.content}`).join("\n\n");
 
   return `Business:
 ${describeIntake(intake)}
 
-Search results:
+Google results:
 ${list}
 
-Pick up to 6 competitors of this business.
+List up to 10 products that this business's customers would compare it with, most relevant first.
 Rules:
-- Each competitor must be named in the search results above, or be one the owner already knows.
-- List the product itself, not an article, list, directory or review site (for example, not G2, Capterra, a blog post or a "top 10" page).
-- websiteUrl is the product's own homepage (root domain, like https://example.com). Use null only for a substitute with no website.
-- type is one of: direct, indirect, incumbent, open_source, substitute.
-  direct = same problem, same customers. indirect = same problem, different approach or customer.
-  incumbent = big general tool that also covers this. substitute = how people cope without a product (spreadsheets, WhatsApp, hiring someone).
-- Include at most one substitute, and only if the results show people using it.
-- resultRefs lists the [R#] references where this competitor appears.
-- Do not include ${intake.name} itself${intake.websiteUrl ? ` or ${intake.websiteUrl}` : ""}.
+- Only products that are named in the results above, or that the owner already knows.
+- The product itself, never a list article, directory, marketplace listing or review site (not G2, Capterra, a blog, a "top 10" page, a YouTube video).
+- name: the product's brand name exactly as written in the results.
+- websiteUrl: the product's own homepage if a result shows it, otherwise null. Never guess a domain.
+- type: direct (same problem, same customers), indirect (same problem, different approach or customer), incumbent (a big general tool that also does this), open_source, or substitute (how people cope without a product: spreadsheets, WhatsApp, hiring someone).
+- At most one substitute, and only if the results show people doing it.
+- resultRefs: every [R#] where it appears. mentions: how many results mention it.
+- Leave out ${intake.name}${intake.websiteUrl ? ` (${intake.websiteUrl})` : ""}.
 
 JSON format:
-{ "competitors": [ { "name": "", "productName": "", "websiteUrl": "https://...", "type": "direct", "resultRefs": ["R1"], "reason": "" } ] }`;
+{ "competitors": [ { "name": "", "websiteUrl": null, "type": "direct", "resultRefs": ["R1"], "mentions": 1 } ] }`;
 }

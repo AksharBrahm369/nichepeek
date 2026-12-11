@@ -18,26 +18,26 @@ export default function ReportPage() {
   useEffect(() => {
     const report = id === "sample" ? reportSchema.parse(sample) : (recallReport(id) ?? loadReport(id));
     setState(report ? { status: "ready", report } : { status: "missing" });
-    if (report) document.title = `${report.intake.name}: competitor report | NichePeek`;
+    if (report) document.title = `${report.intake.name}: who you're up against | NichePeek`;
   }, [id]);
 
   if (state.status === "loading") {
-    return <p className="mx-auto max-w-6xl px-5 pt-16 text-muted">Loading report…</p>;
+    return <p className="mx-auto max-w-6xl px-5 pt-16 text-ink-2">Opening the report</p>;
   }
 
   if (state.status === "missing") {
     return (
-      <div className="mx-auto max-w-xl px-5 pt-20 text-center">
-        <h1 className="text-2xl font-bold">Report not found</h1>
-        <p className="mt-3 text-muted">
-          Reports are saved in the browser where they were created. This one is not in this browser.
+      <div className="mx-auto max-w-2xl px-5 pt-20">
+        <h1 className="text-[2.4rem]">We can't find that report</h1>
+        <p className="mt-3 text-ink-2">
+          Reports are kept in the browser they were made in. This one isn't in this browser, or it was deleted.
         </p>
-        <div className="mt-6 flex justify-center gap-3">
-          <Link href="/reports" className="rounded-xl border border-line px-5 py-2.5 hover:border-accent">
-            My reports
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/reports" className="btn btn-quiet">
+            Go to my reports
           </Link>
-          <Link href="/#analyze" className="rounded-xl bg-accent px-5 py-2.5 font-semibold text-accent-ink">
-            New analysis
+          <Link href="/#start" className="btn btn-primary">
+            Start a new report
           </Link>
         </div>
       </div>

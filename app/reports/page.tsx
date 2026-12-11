@@ -12,49 +12,44 @@ export default function ReportsPage() {
     setReports(listReports());
   }, []);
 
-  function remove(id: string) {
+  function remove(id: string, name: string) {
+    if (!window.confirm(`Delete the report for ${name}? This can't be undone.`)) return;
     deleteReport(id);
     setReports(listReports());
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-5 pt-14">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">My reports</h1>
-          <p className="mt-1 text-sm text-muted">Reports are saved in this browser.</p>
-        </div>
-        <Link href="/#analyze" className="rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-accent-ink">
-          New analysis
-        </Link>
-      </div>
+    <div className="mx-auto max-w-3xl px-5 pt-14">
+      <h1 className="text-[2.6rem]">My reports</h1>
+      <p className="mt-2 text-ink-2">Reports are kept in this browser. Use "Download the data" on a report to keep a copy elsewhere.</p>
 
-      <div className="mt-8">
+      <div className="mt-10">
         {reports === null ? (
-          <p className="text-muted">Loading…</p>
+          <p className="text-ink-2">Loading your reports</p>
         ) : reports.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line p-10 text-center">
-            <p className="font-medium">No reports yet</p>
-            <p className="mt-1 text-sm text-muted">Run your first analysis, or look at the sample report.</p>
-            <Link href="/reports/sample" className="mt-4 inline-block text-sm text-accent hover:underline">
-              Open the sample report
-            </Link>
+          <div className="rounded-[14px] border border-dashed border-rule bg-card p-10">
+            <p className="font-display text-[1.3rem] font-bold">No reports yet</p>
+            <p className="mt-1 text-ink-2">Your first one takes a few minutes. Meanwhile, the sample shows what you'll get.</p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link href="/#start" className="btn btn-primary">
+                Start a report
+              </Link>
+              <Link href="/reports/sample" className="btn btn-quiet">
+                Read the sample
+              </Link>
+            </div>
           </div>
         ) : (
-          <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+          <ul className="divide-y divide-rule rounded-[14px] border border-rule bg-card">
             {reports.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-4 px-5 py-4">
-                <Link href={`/reports/${r.id}`} className="min-w-0 flex-1 hover:text-accent">
-                  <p className="font-semibold">{r.name}</p>
-                  <p className="text-xs text-muted">
-                    {formatDate(r.createdAt)} · {r.competitorCount} competitors · {r.id}
+                <Link href={`/reports/${r.id}`} className="group min-w-0 flex-1">
+                  <p className="font-display text-[1.2rem] font-bold group-hover:text-cobalt">{r.name}</p>
+                  <p className="text-[0.92rem] text-ink-2">
+                    {formatDate(r.createdAt)}, {r.competitorCount} competitors
                   </p>
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => remove(r.id)}
-                  className="rounded-lg px-3 py-1.5 text-sm text-muted hover:bg-rose-500/10 hover:text-rose-200"
-                >
+                <button type="button" onClick={() => remove(r.id, r.name)} className="rounded-lg px-3 py-1.5 text-[0.92rem] text-ink-2 hover:bg-paper hover:text-risk">
                   Delete
                 </button>
               </li>

@@ -1,8 +1,11 @@
 import type { Intake } from "@/lib/schemas/intake";
 import { STAGE_LABELS } from "@/lib/schemas/intake";
 
-export const ANALYST_ROLE =
-  "You are a careful competitor analyst. You only state facts that appear in the material you are given. When something is not in the material, you say it is unknown instead of guessing.";
+export const PLAIN_WRITING = `Write for a small business owner with no business or tech training.
+- Short sentences. Everyday words. One idea per sentence.
+- No jargon: never write leverage, synergy, USP, value proposition, TAM, ecosystem, robust, seamless, cutting-edge, best-in-class.
+- Be specific: name the competitor, the price, the feature.
+- Never invent numbers, customers, revenue or user counts.`;
 
 export function describeIntake(intake: Intake): string {
   return [
