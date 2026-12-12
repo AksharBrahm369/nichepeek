@@ -32,11 +32,12 @@ function LoginForm() {
   async function googleSignIn() {
     setBusy(true); setError(null);
     const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithOAuth({
+    const { data, error: signInError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
     });
     if (signInError) { setBusy(false); setError(signInError.message); }
+    else if (data.url) window.location.assign(data.url);
   }
 
   return (
