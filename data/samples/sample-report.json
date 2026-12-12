@@ -1,0 +1,657 @@
+{
+  "meta": {
+    "reportId": "NP-SAMPLE-001",
+    "schemaVersion": "2.0",
+    "isSample": true,
+    "note": "Fictional business and competitors, for illustration.",
+    "createdAt": "2026-12-11",
+    "status": "final",
+    "provider": "sample",
+    "searchProvider": "Google",
+    "searchesRun": 24,
+    "pagesRead": 6
+  },
+  "intake": {
+    "name": "InvoiceNudge",
+    "industry": "Payment reminders for freelancers",
+    "whatItDoes": "Sends automatic payment reminders to freelancers' clients by email and WhatsApp.",
+    "problem": "Freelancers lose time and money chasing late payments by hand.",
+    "targetCustomer": "Freelance designers and developers in India",
+    "stage": "building",
+    "region": "India",
+    "pricing": "Free plan, paid from ₹299 a month",
+    "mainFeatures": [
+      "Automatic reminders",
+      "WhatsApp alerts",
+      "Invoice tracking",
+      "Payment link in every reminder"
+    ],
+    "websiteUrl": null,
+    "knownCompetitors": [
+      "PayPing"
+    ],
+    "biggestQuestion": "Is my price too high, and what should I build next?",
+    "email": "owner@example.com"
+  },
+  "bottomLine": [
+    "PayPing is your closest rival. It charges ₹499 a month and has no free plan.",
+    "Neither PayPing nor DueDesk sends reminders on WhatsApp, and their users complain that clients ignore email.",
+    "Your next move: make WhatsApp reminders the first thing people see on your homepage."
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://payping.example.com/",
+      "title": "PayPing",
+      "sourceType": "own_site",
+      "checkedAt": "2026-12-11"
+    },
+    {
+      "id": "S2",
+      "url": "https://payping.example.com/pricing",
+      "title": "PayPing pricing",
+      "sourceType": "own_site",
+      "checkedAt": "2026-12-11"
+    },
+    {
+      "id": "S3",
+      "url": "https://duedesk.example.com/",
+      "title": "DueDesk",
+      "sourceType": "own_site",
+      "checkedAt": "2026-12-11"
+    },
+    {
+      "id": "S4",
+      "url": "https://duedesk.example.com/plans",
+      "title": "DueDesk plans",
+      "sourceType": "own_site",
+      "checkedAt": "2026-12-11"
+    },
+    {
+      "id": "S5",
+      "url": "https://billbooks.example.com/",
+      "title": "BillBooks Accounting",
+      "sourceType": "own_site",
+      "checkedAt": "2026-12-11"
+    },
+    {
+      "id": "S6",
+      "url": "https://forum.example.com/freelancers/late-payments",
+      "title": "Freelancers on chasing late payments",
+      "sourceType": "community",
+      "checkedAt": "2026-12-11"
+    },
+    {
+      "id": "S7",
+      "url": "https://reviews.example.com/payping",
+      "title": "PayPing reviews",
+      "sourceType": "review_site",
+      "checkedAt": "2026-12-11"
+    },
+    {
+      "id": "S8",
+      "url": "https://forum.example.com/duedesk-reminders",
+      "title": "DueDesk reminders thread",
+      "sourceType": "community",
+      "checkedAt": "2026-12-11"
+    }
+  ],
+  "competitors": [
+    {
+      "id": "C1",
+      "name": "PayPing",
+      "websiteUrl": "https://payping.example.com/",
+      "type": "direct",
+      "description": "PayPing sends automatic email reminders for unpaid invoices. It is built for small agencies.",
+      "closenessReason": "It solves exactly your problem, but for agencies rather than solo freelancers.",
+      "headline": {
+        "value": "Get paid without the awkward follow-ups",
+        "sourceIds": [
+          "S1"
+        ],
+        "quote": "Get paid without the awkward follow-ups"
+      },
+      "targetAudience": {
+        "value": "Small agencies",
+        "sourceIds": [
+          "S1"
+        ],
+        "quote": "built for small agencies"
+      },
+      "features": [
+        {
+          "name": "Scheduled email reminders",
+          "sourceIds": [
+            "S1"
+          ],
+          "quote": "Email reminders on a schedule"
+        },
+        {
+          "name": "Client portal",
+          "sourceIds": [
+            "S1"
+          ],
+          "quote": "Client portal for every customer"
+        },
+        {
+          "name": "Late fees",
+          "sourceIds": [
+            "S1"
+          ],
+          "quote": "Late fee automation"
+        }
+      ],
+      "pricing": {
+        "summary": "No free plan. Paid plans start at ₹499 a month.",
+        "entryPrice": 499,
+        "currency": "INR",
+        "billingPeriod": "month",
+        "monthlyPrice": 499,
+        "hasFreePlan": false,
+        "hasFreeTrial": true,
+        "sourceIds": [
+          "S2"
+        ],
+        "quote": "Starter: ₹499 a month. No free plan."
+      },
+      "similarity": {
+        "problem": 3,
+        "customer": 2,
+        "features": 2,
+        "price": 1,
+        "distribution": 1,
+        "total": 9,
+        "band": "direct_threat"
+      },
+      "strengths": [
+        {
+          "value": "Its reminder schedules are more detailed than most",
+          "sourceIds": [
+            "S1"
+          ],
+          "quote": "Email reminders on a schedule",
+          "kind": "stated"
+        }
+      ],
+      "weaknesses": [
+        {
+          "value": "No WhatsApp reminders",
+          "sourceIds": [
+            "S1"
+          ],
+          "quote": null,
+          "kind": "not_found"
+        },
+        {
+          "value": "No free plan",
+          "sourceIds": [
+            "S2"
+          ],
+          "quote": "No free plan.",
+          "kind": "stated"
+        }
+      ],
+      "customerVoice": [
+        {
+          "quote": "Reminders only go by email and half my clients never open them.",
+          "sentiment": "complaint",
+          "sourceId": "S7"
+        },
+        {
+          "quote": "Setup took me ten minutes.",
+          "sentiment": "praise",
+          "sourceId": "S7"
+        }
+      ],
+      "pagesRead": 2,
+      "status": "verified"
+    },
+    {
+      "id": "C2",
+      "name": "DueDesk",
+      "websiteUrl": "https://duedesk.example.com/",
+      "type": "direct",
+      "description": "DueDesk is an invoicing app for freelancers. It also sends basic email reminders.",
+      "closenessReason": "Same customers as you, but reminders are a side feature for them.",
+      "headline": {
+        "value": "Invoices and reminders in one place",
+        "sourceIds": [
+          "S3"
+        ],
+        "quote": "Invoices and reminders in one place"
+      },
+      "targetAudience": {
+        "value": "Freelancers",
+        "sourceIds": [
+          "S3"
+        ],
+        "quote": "invoicing for freelancers"
+      },
+      "features": [
+        {
+          "name": "GST invoices",
+          "sourceIds": [
+            "S3"
+          ],
+          "quote": "GST-ready invoice creation"
+        },
+        {
+          "name": "UPI payment links",
+          "sourceIds": [
+            "S3"
+          ],
+          "quote": "UPI payment links"
+        }
+      ],
+      "pricing": {
+        "summary": "Free for up to 5 invoices. Pro costs ₹199 a month.",
+        "entryPrice": 199,
+        "currency": "INR",
+        "billingPeriod": "month",
+        "monthlyPrice": 199,
+        "hasFreePlan": true,
+        "hasFreeTrial": null,
+        "sourceIds": [
+          "S4"
+        ],
+        "quote": "Pro costs ₹199 a month with unlimited invoices."
+      },
+      "similarity": {
+        "problem": 2,
+        "customer": 3,
+        "features": 1,
+        "price": 1,
+        "distribution": 1,
+        "total": 8,
+        "band": "direct_threat"
+      },
+      "strengths": [
+        {
+          "value": "Cheaper than you, with a free plan",
+          "sourceIds": [
+            "S4"
+          ],
+          "quote": "Free forever plan for up to 5 invoices.",
+          "kind": "stated"
+        }
+      ],
+      "weaknesses": [
+        {
+          "value": "Reminders are basic and email only",
+          "sourceIds": [
+            "S3"
+          ],
+          "quote": "basic email reminders",
+          "kind": "stated"
+        }
+      ],
+      "customerVoice": [
+        {
+          "quote": "The reminders are too basic, I still end up calling clients.",
+          "sentiment": "complaint",
+          "sourceId": "S8"
+        }
+      ],
+      "pagesRead": 2,
+      "status": "verified"
+    },
+    {
+      "id": "C3",
+      "name": "Manual follow-up",
+      "websiteUrl": null,
+      "type": "substitute",
+      "description": "Many freelancers track invoices in a spreadsheet and message clients on WhatsApp themselves.",
+      "closenessReason": "It is free and familiar, so it is what you must beat first.",
+      "headline": {
+        "value": null,
+        "sourceIds": [],
+        "quote": null
+      },
+      "targetAudience": {
+        "value": "Freelancers",
+        "sourceIds": [
+          "S6"
+        ],
+        "quote": "Most of us track invoices in a spreadsheet"
+      },
+      "features": [
+        {
+          "name": "Spreadsheet tracking",
+          "sourceIds": [
+            "S6"
+          ],
+          "quote": "track invoices in a spreadsheet"
+        },
+        {
+          "name": "WhatsApp messages",
+          "sourceIds": [
+            "S6"
+          ],
+          "quote": "message clients on WhatsApp"
+        }
+      ],
+      "pricing": {
+        "summary": "Free, but costs hours every month.",
+        "entryPrice": null,
+        "currency": null,
+        "billingPeriod": "unknown",
+        "monthlyPrice": null,
+        "hasFreePlan": true,
+        "hasFreeTrial": null,
+        "sourceIds": [
+          "S6"
+        ],
+        "quote": "Most of us track invoices in a spreadsheet and message clients on WhatsApp."
+      },
+      "similarity": {
+        "problem": 3,
+        "customer": 3,
+        "features": 0,
+        "price": 1,
+        "distribution": 0,
+        "total": 7,
+        "band": "partial_overlap"
+      },
+      "strengths": [
+        {
+          "value": "Costs nothing",
+          "sourceIds": [
+            "S6"
+          ],
+          "quote": "track invoices in a spreadsheet",
+          "kind": "stated"
+        }
+      ],
+      "weaknesses": [
+        {
+          "value": "Slow and easy to forget",
+          "sourceIds": [
+            "S6"
+          ],
+          "quote": "chasing payments takes hours every month",
+          "kind": "stated"
+        }
+      ],
+      "customerVoice": [],
+      "pagesRead": 1,
+      "status": "verified"
+    },
+    {
+      "id": "C4",
+      "name": "BillBooks",
+      "websiteUrl": "https://billbooks.example.com/",
+      "type": "incumbent",
+      "description": "BillBooks is full accounting software for small businesses. Invoicing is one part of it.",
+      "closenessReason": "Big and well known, but not built around chasing payments.",
+      "headline": {
+        "value": "Accounting for small businesses",
+        "sourceIds": [
+          "S5"
+        ],
+        "quote": "Accounting for small businesses"
+      },
+      "targetAudience": {
+        "value": "Small businesses",
+        "sourceIds": [
+          "S5"
+        ],
+        "quote": "reports for small businesses"
+      },
+      "features": [
+        {
+          "name": "GST invoicing",
+          "sourceIds": [
+            "S5"
+          ],
+          "quote": "GST invoicing"
+        },
+        {
+          "name": "Expense tracking",
+          "sourceIds": [
+            "S5"
+          ],
+          "quote": "Expense tracking"
+        }
+      ],
+      "pricing": {
+        "summary": null,
+        "entryPrice": null,
+        "currency": null,
+        "billingPeriod": "unknown",
+        "monthlyPrice": null,
+        "hasFreePlan": null,
+        "hasFreeTrial": null,
+        "sourceIds": [],
+        "quote": null
+      },
+      "similarity": {
+        "problem": 1,
+        "customer": 1,
+        "features": 1,
+        "price": 0,
+        "distribution": 1,
+        "total": 4,
+        "band": "low_overlap"
+      },
+      "strengths": [
+        {
+          "value": "Covers all of a business's accounts",
+          "sourceIds": [
+            "S5"
+          ],
+          "quote": "GST invoicing, accounting and reports",
+          "kind": "stated"
+        }
+      ],
+      "weaknesses": [
+        {
+          "value": "No payment reminders on its pages",
+          "sourceIds": [
+            "S5"
+          ],
+          "quote": null,
+          "kind": "not_found"
+        }
+      ],
+      "customerVoice": [],
+      "pagesRead": 1,
+      "status": "verified"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "InvoiceHero",
+      "url": "https://invoicehero.example.com/",
+      "reason": "Its website could not be opened"
+    }
+  ],
+  "featureGrid": {
+    "features": [
+      "Email reminders",
+      "WhatsApp reminders",
+      "Payment link in reminder",
+      "Free plan",
+      "Invoice creation"
+    ],
+    "rows": [
+      {
+        "subject": "self",
+        "values": {
+          "Email reminders": "strong",
+          "WhatsApp reminders": "strong",
+          "Payment link in reminder": "strong",
+          "Free plan": "strong",
+          "Invoice creation": "partial"
+        }
+      },
+      {
+        "subject": "competitor",
+        "competitorId": "C1",
+        "values": {
+          "Email reminders": "strong",
+          "WhatsApp reminders": "missing",
+          "Payment link in reminder": "unknown",
+          "Free plan": "missing",
+          "Invoice creation": "missing"
+        },
+        "sourceIds": [
+          "S1",
+          "S2"
+        ]
+      },
+      {
+        "subject": "competitor",
+        "competitorId": "C2",
+        "values": {
+          "Email reminders": "partial",
+          "WhatsApp reminders": "missing",
+          "Payment link in reminder": "strong",
+          "Free plan": "strong",
+          "Invoice creation": "strong"
+        },
+        "sourceIds": [
+          "S3",
+          "S4"
+        ]
+      },
+      {
+        "subject": "competitor",
+        "competitorId": "C3",
+        "values": {
+          "Email reminders": "missing",
+          "WhatsApp reminders": "partial",
+          "Payment link in reminder": "missing",
+          "Free plan": "strong",
+          "Invoice creation": "weak"
+        },
+        "sourceIds": [
+          "S6"
+        ]
+      },
+      {
+        "subject": "competitor",
+        "competitorId": "C4",
+        "values": {
+          "Email reminders": "unknown",
+          "WhatsApp reminders": "missing",
+          "Payment link in reminder": "unknown",
+          "Free plan": "unknown",
+          "Invoice creation": "strong"
+        },
+        "sourceIds": [
+          "S5"
+        ]
+      }
+    ]
+  },
+  "gaps": [
+    {
+      "id": "G1",
+      "title": "No WhatsApp reminders",
+      "description": "Both direct rivals only send email. Users say their clients ignore those emails.",
+      "evidenceSourceIds": [
+        "S1",
+        "S3",
+        "S7"
+      ],
+      "checks": {
+        "demand": "pass",
+        "competitorFailure": "pass",
+        "revenueLink": "pass",
+        "buildEffortAndFit": "pass",
+        "copyRisk": "medium"
+      },
+      "priority": {
+        "pain": 5,
+        "rivalsWeakness": 5,
+        "hardToCopy": 3,
+        "fit": 5,
+        "score": 375,
+        "level": "high"
+      },
+      "call": "fix_now",
+      "reason": "It is the clearest difference between you and both rivals, and users are asking for it.",
+      "firstStep": "Put a short video of a WhatsApp reminder at the top of your homepage."
+    },
+    {
+      "id": "G2",
+      "title": "Reminders that feel personal",
+      "description": "Users of both apps say reminders feel robotic, so they still call clients themselves.",
+      "evidenceSourceIds": [
+        "S7",
+        "S8"
+      ],
+      "checks": {
+        "demand": "pass",
+        "competitorFailure": "partial",
+        "revenueLink": "pass",
+        "buildEffortAndFit": "pass",
+        "copyRisk": "medium"
+      },
+      "priority": {
+        "pain": 4,
+        "rivalsWeakness": 3,
+        "hardToCopy": 3,
+        "fit": 4,
+        "score": 144,
+        "level": "medium"
+      },
+      "call": "leapfrog",
+      "reason": "Rivals can add WhatsApp, but reminders written in your customer's own voice are harder to copy.",
+      "firstStep": "Write three reminder templates: friendly, firm and final."
+    },
+    {
+      "id": "G3",
+      "title": "Full invoice creation",
+      "description": "DueDesk already makes GST invoices well and costs less.",
+      "evidenceSourceIds": [
+        "S3"
+      ],
+      "checks": {
+        "demand": "pass",
+        "competitorFailure": "fail",
+        "revenueLink": "pass",
+        "buildEffortAndFit": "partial",
+        "copyRisk": "high"
+      },
+      "priority": {
+        "pain": 3,
+        "rivalsWeakness": 1,
+        "hardToCopy": 1,
+        "fit": 3,
+        "score": 9,
+        "level": "low"
+      },
+      "call": "ignore",
+      "reason": "DueDesk already does this well, so building it costs time without setting you apart.",
+      "firstStep": null
+    }
+  ],
+  "moreImportantThanGaps": [
+    {
+      "topic": "Your price",
+      "point": "At ₹299 you sit between DueDesk (₹199) and PayPing (₹499). Keeping a free plan matters more than the paid price, because many freelancers still use free spreadsheets.",
+      "sourceIds": [
+        "S2",
+        "S4",
+        "S6"
+      ]
+    },
+    {
+      "topic": "Your real rival",
+      "point": "Most freelancers don't use any app yet. Show how many hours a month you save compared with chasing payments by hand.",
+      "sourceIds": [
+        "S6"
+      ]
+    }
+  ],
+  "answerToBiggestQuestion": {
+    "question": "Is my price too high, and what should I build next?",
+    "answer": "No. ₹299 a month is between DueDesk at ₹199 and PayPing at ₹499, and your free plan matches DueDesk's. Build WhatsApp reminders next: neither rival offers them, and their users say clients ignore email.",
+    "sourceIds": [
+      "S2",
+      "S4",
+      "S7"
+    ]
+  }
+}

@@ -1,0 +1,78 @@
+import { createHash } from "node:crypto";
+import { tavilyExtract as extractPage } from "@/lib/search/tavily";
+import { extractTitle, findFeaturesLink, findPricingLink, htmlToText } from "./html";
+import { isAllowedByRobots } from "./robots";
+
+const USER_AGENT = "Mozilla/5.0 (compatible; NichePeekBot/1.0; competitor research)";
+const PAGE_TIMEOUT_MS = 15_000;
+const MIN_USEFUL_TEXT = 200;
+const MAX_TEXT = 9_000;
+
+export interface FetchedPage {
+  url: string;
+  title: string;
+  text: string;
+  contentHash: string;
+  pricingUrl: string | null;
+  featuresUrl: string | null;
+}
+
+export type FetchOutcome =
+  | { ok: true; page: FetchedPage }
+  | { ok: false; reason: string };
+
+/**
+ * Reads one page for evidence. Respects robots.txt, falls back to the search
+ * provider's extractor when the raw HTML has too little text, and hashes the
+ * text so the evidence can be traced later.
+ */
+export async function fetchPage(url: string): Promise<FetchOutcome> {
+  let target: URL;
+  try {
+    target = new URL(url);
+    if (!/^https?:$/.test(target.protocol)) return { ok: false, reason: "Not a web link" };
+  } catch {
+    return { ok: false, reason: "Invalid link" };
+  }
+
+  if (!(await isAllowedByRobots(target.toString(), USER_AGENT))) {
+    return { ok: false, reason: "The site's robots.txt does not allow reading this page" };
+  }
+
+  let html = "";
+  let finalUrl = target.toString();
+  try {
+    const response = await fetch(finalUrl, {
+      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
+      redirect: "follow",
+      signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+    });
+    if (response.ok && (response.headers.get("content-type") ?? "").includes("html")) {
+      html = await response.text();
+      finalUrl = response.url || finalUrl;
+    }
+  } catch {
+    // Fall through to the extractor below.
+  }
+
+  let text = html ? htmlToText(html) : "";
+  if (text.length < MIN_USEFUL_TEXT) {
+    text = (await extractPage(finalUrl)) ?? text;
+  }
+  if (text.length < MIN_USEFUL_TEXT) {
+    return { ok: false, reason: "The website could not be read" };
+  }
+
+  text = text.slice(0, MAX_TEXT);
+  return {
+    ok: true,
+    page: {
+      url: finalUrl,
+      title: (html && extractTitle(html)) || new URL(finalUrl).hostname,
+      text,
+      contentHash: createHash("sha256").update(text).digest("hex").slice(0, 16),
+      pricingUrl: html ? findPricingLink(html, finalUrl) : null,
+      featuresUrl: html ? findFeaturesLink(html, finalUrl) : null,
+    },
+  };
+}
