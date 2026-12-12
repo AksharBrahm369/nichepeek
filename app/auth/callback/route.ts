@@ -4,7 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
+  const oauthError = url.searchParams.get("error_description") || url.searchParams.get("error");
   const next = url.searchParams.get("next")?.startsWith("/") ? url.searchParams.get("next")! : "/";
+  if (oauthError) {
+    const loginUrl = new URL("/login", url.origin);
+    loginUrl.searchParams.set("error", `Google sign-in failed: ${oauthError}`);
+    return NextResponse.redirect(loginUrl);
+  }
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
