@@ -15,6 +15,7 @@ function LoginForm() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const callbackError = searchParams.get("error");
 
   async function magicLink(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,7 +56,7 @@ function LoginForm() {
           <button type="submit" disabled={busy} className="btn btn-primary w-full">Email me a sign-in link</button>
         </form>
         {message && <p role="status" className="mt-5 text-good">{message}</p>}
-        {error && <p role="alert" className="mt-5 text-risk">{error}</p>}
+        {(error || callbackError) && <p role="alert" className="mt-5 text-risk">{error || callbackError}</p>}
       </div>
     </div>
   );

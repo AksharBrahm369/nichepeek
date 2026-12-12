@@ -7,7 +7,16 @@ export async function GET(request: Request) {
   const next = url.searchParams.get("next")?.startsWith("/") ? url.searchParams.get("next")! : "/";
   if (code) {
     const supabase = await createClient();
-    await supabase.auth.exchangeCodeForSession(code);
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) {
+      const loginUrl = new URL("/login", url.origin);
+      loginUrl.searchParams.set("error", "Could not complete Google sign-in. Please try again.");
+      return NextResponse.redirect(loginUrl);
+    }
+  } else {
+    const loginUrl = new URL("/login", url.origin);
+    loginUrl.searchParams.set("error", "The sign-in callback was incomplete. Please try again.");
+    return NextResponse.redirect(loginUrl);
   }
   return NextResponse.redirect(new URL(next, url.origin));
 }
