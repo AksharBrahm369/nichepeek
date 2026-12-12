@@ -27,7 +27,7 @@ function LoginForm() {
     });
     setBusy(false);
     if (signInError) setError(signInError.message);
-    else setMessage("Check your email for the sign-in link.");
+    else setMessage("Verification link sent. Open the email and click the link to finish signing in.");
   }
 
   async function googleSignIn() {
