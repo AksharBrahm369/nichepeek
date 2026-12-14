@@ -1,4 +1,5 @@
 import type { GoogleExtras, SearchOptions, SearchResult } from "./types";
+import { createAnalysisRequestSignal } from "@/lib/ai/deadline";
 
 // Google results through Serper (serper.dev). Google's own Custom Search JSON API
 // no longer accepts new customers, so a SERP provider is the practical route.
@@ -24,7 +25,7 @@ export async function googleSearch(
       ...(options.country ? { gl: options.country } : {}),
       hl: "en",
     }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: createAnalysisRequestSignal(TIMEOUT_MS),
   });
 
   if (!response.ok) {

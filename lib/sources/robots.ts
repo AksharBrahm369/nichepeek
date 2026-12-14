@@ -1,3 +1,5 @@
+import { createAnalysisRequestSignal } from "@/lib/ai/deadline";
+
 const robotsCache = new Map<string, string[]>();
 
 /** Returns the Disallow paths that apply to all user agents ("*"). */
@@ -33,7 +35,7 @@ export async function isAllowedByRobots(url: string, userAgent: string): Promise
     try {
       const response = await fetch(`${origin}/robots.txt`, {
         headers: { "User-Agent": userAgent },
-        signal: AbortSignal.timeout(8_000),
+        signal: createAnalysisRequestSignal(8_000),
       });
       rules = response.ok ? parseRobots(await response.text()) : [];
     } catch {

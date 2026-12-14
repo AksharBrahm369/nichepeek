@@ -7,12 +7,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { EMPTY_INTAKE_FORM, intakeFormSchema, STAGE_LABELS, STAGES, type IntakeForm as IntakeFormValues } from "@/lib/schemas/intake";
 import type { AnalyzeStage } from "@/lib/schemas/report";
 import { requestAnalysis } from "@/lib/analyzeClient";
-import { saveReport } from "@/lib/storage";
-import { rememberReport } from "@/lib/reportMemory";
+import { createClient } from "@/lib/supabase/client";
 import { EXAMPLE_ANSWERS, STEPS, type FieldSpec } from "./fields";
 import { AnalysisProgress, type ProgressLine } from "./AnalysisProgress";
 
-const RATE_LIMIT_RESET_KEY = "nichepeek.rate-limit-reset-at";
+const INTAKE_DRAFT_KEY = "nichepeek.intake-draft";
 
 interface Props {
   ready: boolean;
@@ -28,46 +27,24 @@ export function IntakeForm({ ready, missing }: Props) {
   const [found, setFound] = useState<{ name: string; url: string | null }[]>([]);
   const [stage, setStage] = useState<AnalyzeStage | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [retrySeconds, setRetrySeconds] = useState<number | null>(null);
-  const [retryAt, setRetryAt] = useState<Date | null>(null);
-
-  // Keep the provider's absolute reset deadline across refreshes for this browser/user.
-  useEffect(() => {
-    const stored = Number(window.localStorage.getItem(RATE_LIMIT_RESET_KEY));
-    if (!stored || stored <= Date.now()) {
-      window.localStorage.removeItem(RATE_LIMIT_RESET_KEY);
-      return;
-    }
-    const seconds = Math.ceil((stored - Date.now()) / 1000);
-    setRetryAt(new Date(stored));
-    setRetrySeconds(seconds);
-    setError(`An API rate limit was reached. Try again in ${seconds} seconds.`);
-  }, []);
-
-  useEffect(() => {
-    const seconds = error?.match(/Try again in (\d+) seconds\./)?.[1];
-    if (!seconds) {
-      setRetrySeconds(null);
-      setRetryAt(null);
-      return;
-    }
-    const resetAt = new Date(Date.now() + Number(seconds) * 1000);
-    window.localStorage.setItem(RATE_LIMIT_RESET_KEY, String(resetAt.getTime()));
-    setRetrySeconds(Number(seconds));
-    setRetryAt(resetAt);
-    const timer = window.setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((resetAt.getTime() - Date.now()) / 1000));
-      setRetrySeconds(remaining);
-      if (remaining === 0) window.localStorage.removeItem(RATE_LIMIT_RESET_KEY);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [error]);
 
   const { register, handleSubmit, reset, trigger, formState: { errors } } = useForm<IntakeFormValues>({
     resolver: zodResolver(intakeFormSchema),
     defaultValues: EMPTY_INTAKE_FORM,
     mode: "onTouched",
   });
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(INTAKE_DRAFT_KEY);
+      if (!stored) return;
+      window.localStorage.removeItem(INTAKE_DRAFT_KEY);
+      const parsed = intakeFormSchema.safeParse(JSON.parse(stored));
+      if (parsed.success) reset(parsed.data);
+    } catch {
+      setError("Your saved answers could not be restored. Please enter them again.");
+    }
+  }, [reset]);
 
   const current = STEPS[step];
   const isLast = step === STEPS.length - 1;
@@ -84,6 +61,19 @@ export function IntakeForm({ ready, missing }: Props) {
   }
 
   async function onSubmit(values: IntakeFormValues) {
+    try {
+      const { data, error: authError } = await createClient().auth.getUser();
+      if (authError) throw new Error("Could not verify your sign-in. Please try again.");
+      if (!data.user) {
+        window.localStorage.setItem(INTAKE_DRAFT_KEY, JSON.stringify(values));
+        router.push(`/login?next=${encodeURIComponent("/?restoreIntake=1#start")}`);
+        return;
+      }
+    } catch (authIssue) {
+      setError(authIssue instanceof Error ? authIssue.message : "Could not verify your sign-in. Please try again.");
+      return;
+    }
+
     setRunning(true);
     setError(null);
     setLines([]);
@@ -92,16 +82,14 @@ export function IntakeForm({ ready, missing }: Props) {
     scrollToTop();
 
     try {
-      const report = await requestAnalysis(values, {
+      const { id } = await requestAnalysis(values, {
         onProgress: (s, message) => {
           setStage(s);
           setLines((prev) => [...prev, { stage: s, message, at: Date.now() }]);
         },
         onFound: (name, url) => setFound((prev) => [...prev, { name, url }]),
       });
-      rememberReport(report);
-      await saveReport(report);
-      router.push(`/reports/${report.meta.reportId}`);
+      router.push(`/reports/${id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setRunning(false);
@@ -131,11 +119,6 @@ export function IntakeForm({ ready, missing }: Props) {
         <div role="alert" className="mb-6 rounded-[14px] border border-risk/40 bg-card p-5">
           <p className="font-semibold text-risk">The report did not finish</p>
           <p className="mt-1 text-[0.95rem]">{error}</p>
-          {retrySeconds !== null && retryAt && (
-            <p className="mt-2 text-[0.95rem] font-semibold text-cobalt">
-              You can continue scanning at {formatResetTime(retryAt)} ({retrySeconds}s remaining)
-            </p>
-          )}
           <p className="mt-1 text-[0.95rem] text-ink-2">Your answers are still here. Check them and try again.</p>
         </div>
       )}

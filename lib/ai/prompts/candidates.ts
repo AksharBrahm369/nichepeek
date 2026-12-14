@@ -14,7 +14,7 @@ export const candidatesOutputSchema = z.object({
         mentions: z.coerce.number().default(1),
       }),
     )
-    .max(12),
+    .max(8),
 });
 
 export type CandidateOutput = z.infer<typeof candidatesOutputSchema>["competitors"][number];
@@ -31,7 +31,7 @@ ${describeIntake(intake)}
 Google results:
 ${list}
 
-List up to 10 products that this business's customers would compare it with, most relevant first.
+List up to 8 products that this business's customers would compare it with, most relevant first.
 Rules:
 - Only products that are named in the results above, or that the owner already knows.
 - The product itself, never a list article, directory, marketplace listing or review site (not G2, Capterra, a blog, a "top 10" page, a YouTube video).
@@ -43,5 +43,6 @@ Rules:
 - Leave out ${intake.name}${intake.websiteUrl ? ` (${intake.websiteUrl})` : ""}.
 
 JSON format:
+Return one compact JSON object on a single line. Do not use markdown or trailing commas.
 { "competitors": [ { "name": "", "websiteUrl": null, "type": "direct", "resultRefs": ["R1"], "mentions": 1 } ] }`;
 }

@@ -2,19 +2,31 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export function SiteHeader() {
   const [email, setEmail] = useState<string | null>(null);
+  const [credits, setCredits] = useState<number | null>(null);
+  const pathname = usePathname();
 
   useEffect(() => {
     const supabase = createClient();
-    void supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
+    async function syncUser(user: { id: string; email?: string | null } | null) {
+      setEmail(user?.email ?? null);
+      if (!user) {
+        setCredits(null);
+        return;
+      }
+      const { data, error } = await supabase.from("profiles").select("credits").eq("id", user.id).maybeSingle();
+      setCredits(error ? null : data?.credits ?? null);
+    }
+    void supabase.auth.getUser().then(({ data }) => syncUser(data.user));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setEmail(session?.user?.email ?? null);
+      void syncUser(session?.user ?? null);
     });
     return () => listener.subscription.unsubscribe();
-  }, []);
+  }, [pathname]);
 
   async function signOut() {
     await createClient().auth.signOut();
@@ -28,7 +40,7 @@ export function SiteHeader() {
         </Link>
         <nav aria-label="Main" className="flex items-center gap-0.5 whitespace-nowrap text-[0.95rem] sm:gap-1">
           <Link href="/reports" className="rounded-lg px-2 py-2 text-ink-2 hover:text-ink sm:px-3">
-            My reports
+            My reports{credits !== null ? ` · ${credits} credits` : ""}
           </Link>
           <Link href="/reports/sample" className="hidden rounded-lg px-3 py-2 text-ink-2 hover:text-ink sm:inline-block">
             Sample report

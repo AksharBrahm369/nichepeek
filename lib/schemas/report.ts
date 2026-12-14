@@ -180,7 +180,7 @@ export type PriorityLevel = (typeof PRIORITY_LEVELS)[number];
 export type AnalyzeEvent =
   | { type: "progress"; stage: AnalyzeStage; message: string }
   | { type: "found"; name: string; url: string | null }
-  | { type: "result"; report: Report }
+  | { type: "result"; id: string; report: Report }
   | { type: "error"; message: string };
 
 export const ANALYZE_STAGES = ["plan", "search", "candidates", "verify", "teardown", "analysis", "validate"] as const;

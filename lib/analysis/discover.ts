@@ -65,7 +65,8 @@ export async function pickCandidates(intake: Intake, refs: { ref: string; result
     system: CANDIDATES_SYSTEM,
     prompt: candidatesPrompt(intake, refs),
     schema: candidatesOutputSchema,
-    maxTokens: 3_000,
+    maxTokens: 4_000,
+    retryMaxTokens: 8_000,
   });
 
   const own = compactName(intake.name);

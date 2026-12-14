@@ -1,4 +1,5 @@
 import type { SearchResult } from "./types";
+import { createAnalysisRequestSignal } from "@/lib/ai/deadline";
 
 const TIMEOUT_MS = 30_000;
 
@@ -15,7 +16,7 @@ export async function tavilySearch(query: string, maxResults = 8): Promise<Searc
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
     body: JSON.stringify({ query, max_results: maxResults, search_depth: "basic" }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal: createAnalysisRequestSignal(TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -40,7 +41,7 @@ export async function tavilyExtract(url: string): Promise<string | null> {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.TAVILY_API_KEY}` },
       body: JSON.stringify({ urls: [url] }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: createAnalysisRequestSignal(TIMEOUT_MS),
     });
     if (!response.ok) return null;
     const data = (await response.json()) as { results?: { raw_content?: string }[] };

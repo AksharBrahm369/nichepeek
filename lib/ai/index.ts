@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { getAiConfig } from "./config";
-import { callProvider } from "./providers";
+import { AiOutputTruncatedError, callProvider } from "./providers";
 import { parseJsonText } from "@/lib/utils/json";
 
 export interface GenerateJsonOptions<T extends z.ZodTypeAny> {
@@ -10,6 +10,7 @@ export interface GenerateJsonOptions<T extends z.ZodTypeAny> {
   prompt: string;
   schema: T;
   maxTokens?: number;
+  retryMaxTokens?: number;
 }
 
 /**
@@ -25,14 +26,23 @@ export async function generateJson<T extends z.ZodTypeAny>(
   const system = `${options.system}\n\nReply with one JSON object only. No markdown, no commentary.`;
   let prompt = options.prompt;
   let lastError = "";
+  const maxTokens = options.maxTokens ?? 8000;
 
   for (let attempt = 1; attempt <= 2; attempt++) {
     const started = Date.now();
-    const text = await callProvider(config, {
-      system,
-      prompt,
-      maxTokens: options.maxTokens ?? 8000,
-    });
+    let text: string;
+    try {
+      text = await callProvider(config, {
+        system,
+        prompt,
+        maxTokens: attempt === 1 ? maxTokens : options.retryMaxTokens ?? maxTokens,
+      });
+    } catch (error) {
+      if (!(error instanceof AiOutputTruncatedError)) throw error;
+      lastError = error.message;
+      prompt = retryPrompt(options.prompt, lastError);
+      continue;
+    }
     console.info(
       `[ai] task=${options.task} provider=${config.provider} model=${config.model} attempt=${attempt} ms=${Date.now() - started}`,
     );
@@ -48,10 +58,14 @@ export async function generateJson<T extends z.ZodTypeAny>(
       lastError = error instanceof Error ? error.message : "Invalid JSON";
     }
 
-    prompt = `${options.prompt}\n\nYour previous answer was rejected: ${lastError}\nReturn corrected JSON that follows the format exactly.`;
+    prompt = retryPrompt(options.prompt, lastError);
   }
 
   throw new Error(`AI output for "${options.task}" did not match the expected format: ${lastError}`);
+}
+
+function retryPrompt(prompt: string, error: string): string {
+  return `${prompt}\n\nYour previous answer was incomplete or invalid: ${error}\nReturn the complete corrected JSON object. Keep it compact, use valid JSON syntax, and do not include markdown or commentary.`;
 }
 
 export function describeAiProvider(): { provider: string; model: string } | null {

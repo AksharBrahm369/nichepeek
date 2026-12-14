@@ -16,13 +16,13 @@ Read this file before every task. If a request conflicts with these rules, stop 
 | Validation | Zod schemas for every input, API request and AI output |
 | Web search | Google results through Serper (`lib/search/google.ts`), with Tavily as an optional second source and page reader (`lib/search/tavily.ts`). Google's own Custom Search JSON API is closed to new customers. |
 | AI | Gemini or Anthropic, chosen by `AI_PROVIDER`, called only through `lib/ai/` |
-| Report storage | The browser (`lib/storage.ts`), plus JSON download and print to PDF |
+| Report storage | Supabase Postgres with RLS; browser storage is only used to import older reports |
 | Tests | Vitest, with stand-in services in `tests/mock/` |
 | Hosting | Vercel |
 
 Do not add a library that is not listed here without asking first. Explain why it is needed and what it replaces.
 
-Planned, not built yet: a database (Supabase with row-level security) for accounts and saved reports, sign-in, rate limiting, and emailing reports.
+Supabase with row-level security stores accounts, credits and reports. Server routes use the service-role key for report writes; signed-in report reads use the user's RLS session.
 
 ---
 
@@ -226,6 +226,7 @@ Every report ends with a direct answer to the user's `biggestQuestion`.
 - Row-level security is ON for every table. Users read only their own rows. Never use the service-role key in browser code.
 - Server-only secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SERPER_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RESEND_API_KEY`.
 - Credits and payment status change only in server code, never from the browser.
-- Reports run in an Inngest function. API routes only create jobs and read status.
+- The analyze API route creates the report row and streams analysis progress while analysis runs.
+- Reports and credits are written only from server code with the service-role key; browser storage is only for importing legacy reports.
 - Keep the evidence rule and quote checks in `lib/analysis` exactly as they are.
 - Add a test for every new server function. Run typecheck, tests and build before saying a task is done.

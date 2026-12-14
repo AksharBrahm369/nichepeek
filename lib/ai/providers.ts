@@ -1,7 +1,15 @@
 import type { AiConfig } from "./config";
+import { createAnalysisRequestSignal, getAnalysisSignal } from "./deadline";
 
 const AI_TIMEOUT_MS = 120_000;
 const AI_RETRY_DELAYS_MS = [1_000, 2_000, 4_000];
+
+export class AiOutputTruncatedError extends Error {
+  constructor(provider: string) {
+    super(`${provider} reached its output limit before completing the JSON response`);
+    this.name = "AiOutputTruncatedError";
+  }
+}
 
 export interface AiRequest {
   system: string;
@@ -43,9 +51,14 @@ async function callGemini(config: AiConfig, request: AiRequest): Promise<string>
   if (!response?.ok) throw new Error("Gemini did not return a successful response");
 
   const data = (await response.json()) as {
-    candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+    candidates?: {
+      finishReason?: string;
+      content?: { parts?: { text?: string; thought?: boolean }[] };
+    }[];
   };
-  const parts = data.candidates?.[0]?.content?.parts ?? [];
+  const candidate = data.candidates?.[0];
+  if (candidate?.finishReason === "MAX_TOKENS") throw new AiOutputTruncatedError("Gemini");
+  const parts = candidate?.content?.parts ?? [];
   const text = parts
     .filter((part) => !part.thought)
     .map((part) => part.text ?? "")
@@ -58,7 +71,9 @@ async function callGemini(config: AiConfig, request: AiRequest): Promise<string>
 async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     try {
-      const response = await fetch(url, { ...init, signal: AbortSignal.timeout(AI_TIMEOUT_MS) });
+      const deadline = getAnalysisSignal();
+      const signal = createAnalysisRequestSignal(AI_TIMEOUT_MS);
+      const response = await fetch(url, { ...init, signal });
       if (!isTransientStatus(response.status) || attempt >= AI_RETRY_DELAYS_MS.length) return response;
 
       await response.body?.cancel();
@@ -66,6 +81,8 @@ async function fetchWithRetry(url: string, init: RequestInit): Promise<Response>
       console.warn(`[ai] transient provider error ${response.status}; retrying in ${delay}ms`);
       await new Promise((resolve) => setTimeout(resolve, delay));
     } catch (error) {
+      const deadline = getAnalysisSignal();
+      if (deadline?.aborted) throw deadline.reason;
       if (attempt >= AI_RETRY_DELAYS_MS.length) throw error;
       const delay = AI_RETRY_DELAYS_MS[attempt];
       console.warn(`[ai] transient provider network error; retrying in ${delay}ms`);
@@ -79,7 +96,7 @@ function isTransientStatus(status: number): boolean {
 }
 
 async function callAnthropic(config: AiConfig, request: AiRequest): Promise<string> {
-  const response = await fetch(`${config.baseUrl}/v1/messages`, {
+  const response = await fetchWithRetry(`${config.baseUrl}/v1/messages`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -92,12 +109,16 @@ async function callAnthropic(config: AiConfig, request: AiRequest): Promise<stri
       system: request.system,
       messages: [{ role: "user", content: request.prompt }],
     }),
-    signal: AbortSignal.timeout(AI_TIMEOUT_MS),
+    signal: createAnalysisRequestSignal(AI_TIMEOUT_MS),
   });
 
   if (!response.ok) throw new Error(await describeHttpError("Anthropic", response));
 
-  const data = (await response.json()) as { content?: { type: string; text?: string }[] };
+  const data = (await response.json()) as {
+    stop_reason?: string;
+    content?: { type: string; text?: string }[];
+  };
+  if (data.stop_reason === "max_tokens") throw new AiOutputTruncatedError("Anthropic");
   const text = (data.content ?? [])
     .filter((block) => block.type === "text")
     .map((block) => block.text ?? "")

@@ -22,6 +22,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Row-level security is ON for every table. Users read only their own rows. Never use the service-role key in browser code.
 - Server-only secrets: `SUPABASE_SERVICE_ROLE_KEY`, `SERPER_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `RESEND_API_KEY`.
 - Credits and payment status change only in server code, never from the browser.
-- Reports run in an Inngest function. API routes only create jobs and read status.
+- The analyze API route reserves a credit, creates a running report, streams analysis progress, and saves completion or failure status.
+- Report reads use the signed-in user's RLS session; report and credit writes use the service-role key on the server.
 - Keep the evidence rule and quote checks in `lib/analysis` exactly as they are.
 - Add a test for every new server function. Run typecheck, tests and build before saying a task is done.

@@ -120,7 +120,7 @@ One saved competitor page, reused for 30 days.
 | search_cache | nothing | anything (server only) |
 | page_cache | nothing | anything (server only) |
 
-Reports are created only by server code using the service-role key, after `use_credit()` succeeds. All other writes the browser cannot do are done by server code using the service-role key: API routes, the Inngest job and the Razorpay webhook.
+Reports are created only by server code using the service-role key, after `use_credit()` succeeds. The analyze API route creates a `running` row before analysis, saves a completed result, or marks a failed report and calls `refund_credit()`. Report listings and details use the signed-in user's session so RLS restricts reads to that user. The import route writes existing browser reports as `done` without using credits.
 
 Shared reports: a server route reads a report by `share_token` with the service-role key and returns only `result`. There is no public RLS policy for this.
 

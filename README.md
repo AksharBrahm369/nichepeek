@@ -13,7 +13,7 @@ A business owner answers 13 questions. NichePeek then:
 7. Finds the openings competitors miss, sorts them into *Do this now*, *Do it better than them*, *Do it later* and *Skip for now*, and gives a first step for this week.
 8. Answers the owner's biggest question directly, in plain words.
 
-The report has a market map (closeness against price), a ranked competitor list with full profiles, an action plan, a side-by-side comparison, user complaints and praise, and a numbered source list with the exact words used from each page. Reports save in the browser, print to PDF, and download as data.
+The report has a market map (closeness against price), a ranked competitor list with full profiles, an action plan, a side-by-side comparison, user complaints and praise, and a numbered source list with the exact words used from each page. Signed-in users' reports are saved to Supabase; reports can also be printed to PDF or downloaded as data.
 
 ## What you need
 
@@ -23,18 +23,23 @@ The report has a market map (closeness against price), a ranked competitor list 
   - **Gemini** (default, has a free tier): https://aistudio.google.com
   - **Anthropic Claude**: https://console.anthropic.com
 - Optional: a **Tavily** key (https://tavily.com). It adds a second search source and reads pages that block normal requests. Recommended for best coverage.
+- A **Supabase** project URL, publishable key, and service-role key.
 
 A report uses roughly 20 to 35 searches.
 
 ## Run it
 
-```bash
+Run these commands from this `nichepeek` directory:
+
+```powershell
 npm install
-cp .env.example .env.local     # then open .env.local and paste your keys
+Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000, click **Fill in an example** on the form, step through, and press **Make my report**.
+Open `.env.local` and add your API keys and Supabase project values. Get the service-role key from your Supabase project's API settings; keep it server-only and do not prefix it with `NEXT_PUBLIC_`. Restart the dev server after changing the file.
+
+Open http://localhost:3000, sign in, click **Fill in an example** on the form, step through, and press **Make my report**.
 
 To use Claude instead of Gemini, set `AI_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` in `.env.local`.
 
@@ -44,7 +49,7 @@ After changing `.env.local`, stop the server (Ctrl + C) and start it again.
 
 1. Push this folder to a GitHub repository.
 2. Import it in Vercel.
-3. Add the same environment variables from `.env.local` under Project Settings → Environment Variables.
+3. Add the same environment variables from `.env.local` under Project Settings → Environment Variables, including `SUPABASE_SERVICE_ROLE_KEY` as a server-only variable.
 4. Deploy.
 
 An analysis can take 1 to 3 minutes. The API route allows up to 300 seconds; check that your Vercel plan allows that duration.
@@ -95,11 +100,12 @@ The AI never does arithmetic: closeness totals, priority levels and monthly pric
 
 ## Known limits
 
-- Reports are stored in the browser only. Clearing browser data removes them; use "Download data" to keep a copy.
+- Form answers are stored in `reports.intake` as JSONB. Completed report data is stored in `reports.result` as JSONB; expand those cells in Supabase Table Editor to inspect their contents.
+- Reports that fail analysis have `status = 'failed'`, a plain-language `error`, and no `result`. Their intake is still saved.
 - Some websites block automated reading or only show text through JavaScript. With a Tavily key, NichePeek tries Tavily's page reader; otherwise, or if that fails, the competitor is listed under "Left out of this report" with the reason.
 - Prices in different currencies are not converted. The market map plots the most common currency and puts the rest under "Price not public".
 - Review quotes come from Google's short snippets of review pages, not the full review pages.
-- There is no sign-in or rate limiting yet. Add both before opening it to the public, since every analysis uses paid API credits.
+- Search results and AI-generated analysis can be incomplete when sources are unavailable or the model cannot return valid output. Unsupported facts are excluded rather than guessed.
 - The email field is collected but reports are not emailed yet.
 
 

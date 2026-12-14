@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { tavilyExtract as extractPage } from "@/lib/search/tavily";
+import { createAnalysisRequestSignal } from "@/lib/ai/deadline";
 import { extractTitle, findFeaturesLink, findPricingLink, htmlToText } from "./html";
 import { isAllowedByRobots } from "./robots";
 
@@ -45,7 +46,7 @@ export async function fetchPage(url: string): Promise<FetchOutcome> {
     const response = await fetch(finalUrl, {
       headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
       redirect: "follow",
-      signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+      signal: createAnalysisRequestSignal(PAGE_TIMEOUT_MS),
     });
     if (response.ok && (response.headers.get("content-type") ?? "").includes("html")) {
       html = await response.text();
