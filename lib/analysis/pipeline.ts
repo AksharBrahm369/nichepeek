@@ -11,9 +11,9 @@ import { pickCandidates, planSearch, runDiscovery } from "./discover";
 import { enforceEvidence } from "./evidence";
 import { SourceRegistry } from "./registry";
 import { researchCompetitor } from "./research";
-import { NotAProductError, teardownCompetitor } from "./teardown";
+import { minimalCompetitor, NotAProductError, teardownCompetitor } from "./teardown";
 
-const MAX_IN_REPORT = 6;
+const MAX_IN_REPORT = 5;
 
 export interface Reporter {
   progress: (stage: AnalyzeStage, message: string) => void;
@@ -52,9 +52,18 @@ export async function runAnalysis(intake: Intake, reporter: Reporter): Promise<R
 
   // 4 and 5. Confirm each one on its own website, read its pages and reviews, then record the facts.
   reporter.progress("verify", "Opening each competitor's own website");
-  const ctx = { search, sources, country: plan.country, checkedAt: today, discovery };
+  const ctx = {
+    search, sources, country: plan.country, checkedAt: today, discovery,
+    skipReviews: () => Date.now() - started >= 150_000,
+    onDecision: (message: string) => reporter.progress("teardown", message),
+  };
   const maxCandidates = readCompetitorBudget();
-  const analysed = await mapWithLimit(candidates.slice(0, maxCandidates), 2, async (candidate) => {
+  const analysed = await mapWithLimit(candidates.slice(0, maxCandidates), 3, async (candidate) => {
+    if (Date.now() - started >= 210_000) {
+      exclude(candidate.name, candidate.suggestedUrl, "Timed out before it could be researched");
+      reporter.progress("verify", "Stopping new competitor research to finish the report");
+      return null;
+    }
     const research = await researchCompetitor(candidate, ctx);
     if (!research.ok) {
       exclude(candidate.name, candidate.suggestedUrl, research.reason);
@@ -66,8 +75,12 @@ export async function runAnalysis(intake: Intake, reporter: Reporter): Promise<R
       return await teardownCompetitor(intake, research.competitor, "");
     } catch (error) {
       if (!(error instanceof NotAProductError)) console.error(`[teardown] ${candidate.name}`, error);
-      exclude(candidate.name, research.competitor.websiteUrl, error instanceof NotAProductError ? "Its website is not a product page" : "Its pages could not be analysed");
-      return null;
+      if (error instanceof NotAProductError) {
+        exclude(candidate.name, research.competitor.websiteUrl, "Its website is not a product page");
+        return null;
+      }
+      reporter.progress("teardown", `AI busy; keeping verified details for ${candidate.name}`);
+      return minimalCompetitor(research.competitor, "");
     }
   });
 
@@ -88,7 +101,7 @@ export async function runAnalysis(intake: Intake, reporter: Reporter): Promise<R
     system: ANALYSIS_SYSTEM,
     prompt: analysisPrompt(intake, competitors, sources.all()),
     schema: analysisOutputSchema,
-    maxTokens: 10_000,
+    maxTokens: 6_000,
   });
 
   // 7. Assemble and apply the evidence rule.
@@ -123,6 +136,6 @@ export async function runAnalysis(intake: Intake, reporter: Reporter): Promise<R
 }
 
 function readCompetitorBudget(): number {
-  const configured = Number(process.env.SCAN_MAX_COMPETITORS ?? 8);
-  return Number.isFinite(configured) ? Math.max(1, Math.min(8, Math.floor(configured))) : 8;
+  const configured = Number(process.env.SCAN_MAX_COMPETITORS ?? 5);
+  return Number.isFinite(configured) ? Math.max(1, Math.min(8, Math.floor(configured))) : 5;
 }

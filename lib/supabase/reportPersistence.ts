@@ -21,7 +21,7 @@ export function createReportPersistence(client: AdminClient): ReportPersistence 
         .from("reports")
         .insert({
           user_id: userId,
-          status: "running",
+          status: "queued",
           business_name: intake.name,
           intake,
           started_at: startedAt,

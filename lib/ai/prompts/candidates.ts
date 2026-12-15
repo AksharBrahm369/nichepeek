@@ -23,7 +23,7 @@ export const CANDIDATES_SYSTEM =
   "TASK: candidates. You pick real competing products out of Google results. You never invent a product.";
 
 export function candidatesPrompt(intake: Intake, results: { ref: string; result: SearchResult }[]): string {
-  const list = results.map(({ ref, result }) => `[${ref}] ${result.title}\n${result.url}\n${result.content}`).join("\n\n");
+  const list = results.slice(0, 25).map(({ ref, result }) => `[${ref}] ${result.title}\n${result.url}\n${result.content.slice(0, 200)}`).join("\n\n");
 
   return `Business:
 ${describeIntake(intake)}

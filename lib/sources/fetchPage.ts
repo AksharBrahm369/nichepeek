@@ -4,8 +4,8 @@ import { createAnalysisRequestSignal } from "@/lib/ai/deadline";
 import { extractTitle, findFeaturesLink, findPricingLink, htmlToText } from "./html";
 import { isAllowedByRobots } from "./robots";
 
-const USER_AGENT = "Mozilla/5.0 (compatible; NichePeekBot/1.0; competitor research)";
-const PAGE_TIMEOUT_MS = 15_000;
+const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const PAGE_TIMEOUT_MS = 12_000;
 const MIN_USEFUL_TEXT = 200;
 const MAX_TEXT = 9_000;
 
@@ -42,18 +42,19 @@ export async function fetchPage(url: string): Promise<FetchOutcome> {
 
   let html = "";
   let finalUrl = target.toString();
-  try {
+  for (let attempt = 0; attempt < 2; attempt++) try {
     const response = await fetch(finalUrl, {
-      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml" },
+      headers: { "User-Agent": USER_AGENT, Accept: "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.9" },
       redirect: "follow",
       signal: createAnalysisRequestSignal(PAGE_TIMEOUT_MS),
     });
     if (response.ok && (response.headers.get("content-type") ?? "").includes("html")) {
       html = await response.text();
       finalUrl = response.url || finalUrl;
-    }
+      break;
+    } else if (![403, 429, 503].includes(response.status)) break;
   } catch {
-    // Fall through to the extractor below.
+    if (attempt === 1) break;
   }
 
   let text = html ? htmlToText(html) : "";

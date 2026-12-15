@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { EMPTY_INTAKE_FORM, intakeFormSchema, STAGE_LABELS, STAGES, type IntakeForm as IntakeFormValues } from "@/lib/schemas/intake";
-import type { AnalyzeStage } from "@/lib/schemas/report";
 import { requestAnalysis } from "@/lib/analyzeClient";
 import { createClient } from "@/lib/supabase/client";
+import type { AnalyzeStage } from "@/lib/schemas/report";
 import { EXAMPLE_ANSWERS, STEPS, type FieldSpec } from "./fields";
 import { AnalysisProgress, type ProgressLine } from "./AnalysisProgress";
 
@@ -23,9 +23,9 @@ export function IntakeForm({ ready, missing }: Props) {
   const top = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState(0);
   const [running, setRunning] = useState(false);
-  const [lines, setLines] = useState<ProgressLine[]>([]);
-  const [found, setFound] = useState<{ name: string; url: string | null }[]>([]);
   const [stage, setStage] = useState<AnalyzeStage | null>(null);
+  const [lines, setLines] = useState<ProgressLine[]>([]);
+  const [found] = useState<{ name: string; url: string | null }[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const { register, handleSubmit, reset, trigger, formState: { errors } } = useForm<IntakeFormValues>({
@@ -62,6 +62,7 @@ export function IntakeForm({ ready, missing }: Props) {
 
   async function onSubmit(values: IntakeFormValues) {
     try {
+      if (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") return startLocalOrSignedIn(values);
       const { data, error: authError } = await createClient().auth.getUser();
       if (authError) throw new Error("Could not verify your sign-in. Please try again.");
       if (!data.user) {
@@ -74,22 +75,19 @@ export function IntakeForm({ ready, missing }: Props) {
       return;
     }
 
+    await startLocalOrSignedIn(values);
+  }
+
+  async function startLocalOrSignedIn(values: IntakeFormValues) {
     setRunning(true);
-    setError(null);
-    setLines([]);
-    setFound([]);
     setStage("plan");
+    setLines([{ stage: "plan", message: "Starting the analysis", at: Date.now() }]);
+    setError(null);
     scrollToTop();
 
     try {
-      const { id } = await requestAnalysis(values, {
-        onProgress: (s, message) => {
-          setStage(s);
-          setLines((prev) => [...prev, { stage: s, message, at: Date.now() }]);
-        },
-        onFound: (name, url) => setFound((prev) => [...prev, { name, url }]),
-      });
-      router.push(`/reports/${id}`);
+      const { reportId } = await requestAnalysis(values);
+      router.push(`/reports/${reportId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setRunning(false);

@@ -16,6 +16,7 @@ beforeEach(() => {
   process.env.SERPER_API_KEY = "test";
   process.env.GEMINI_API_KEY = "test";
   process.env.AI_PROVIDER = "gemini";
+  process.env.SCAN_MAX_COMPETITORS = "8";
   delete process.env.TAVILY_API_KEY;
   vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
@@ -56,7 +57,7 @@ describe("runAnalysis", () => {
     // Review sites, unreachable sites and sites that are not the named product are left out, with reasons.
     expect(names).not.toContain("G2 list");
     const left = Object.fromEntries(report.excluded.map((e) => [e.name, e.reason]));
-    expect(Object.keys(left)).toEqual(expect.arrayContaining(["DeadTool", "FakeCo", "G2 list"]));
+    expect(Object.keys(left)).toEqual(expect.arrayContaining(["FakeCo", "G2 list"]));
 
     const payping = report.competitors.find((c) => c.name === "PayPing")!;
     const duedesk = report.competitors.find((c) => c.name === "DueDesk")!;

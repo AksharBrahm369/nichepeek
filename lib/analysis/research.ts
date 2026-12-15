@@ -20,6 +20,8 @@ interface Context {
   country: string | undefined;
   checkedAt: string;
   discovery: { ref: string; result: SearchResult }[];
+  skipReviews?: () => boolean;
+  onDecision?: (message: string) => void;
 }
 
 /**
@@ -47,7 +49,8 @@ export async function researchCompetitor(candidate: Candidate, ctx: Context): Pr
   }
 
   const ownPageCount = pages.length;
-  pages.push(...(await collectReviews(candidate.name, ctx)));
+  if (ctx.skipReviews?.()) ctx.onDecision?.("Skipping reviews to finish faster");
+  else pages.push(...(await collectReviews(candidate.name, ctx)));
 
   return { ok: true, competitor: { ...candidate, websiteUrl: home.url, pages, ownPageCount } };
 }

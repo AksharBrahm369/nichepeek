@@ -3,13 +3,30 @@ import { redirect } from "next/navigation";
 import { ImportReportsBanner } from "@/components/layout/ImportReportsBanner";
 import { formatDate } from "@/lib/utils/dates";
 import { createClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
 
 export const dynamic = "force-dynamic";
 
 export default async function ReportsPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=%2Freports");
+  const host = (await headers()).get("host")?.split(":")[0].toLowerCase();
+  const localTesting = process.env.NODE_ENV !== "production" && (host === "localhost" || host === "127.0.0.1" || host === "[::1]");
+  if (!user && !localTesting) redirect("/login?next=%2Freports");
+
+  if (!user && localTesting) {
+    return (
+      <div className="mx-auto max-w-3xl px-5 pt-14">
+        <h1 className="text-[2.6rem]">Local reports</h1>
+        <p className="mt-2 text-ink-2">Sign-in is disabled for localhost testing.</p>
+        <div className="mt-10 rounded-[14px] border border-dashed border-rule bg-card p-10">
+          <p className="font-display text-[1.3rem] font-bold">No saved local reports</p>
+          <p className="mt-1 text-ink-2">Start a report from the home page. Local reports are temporary.</p>
+          <Link href="/#start" className="btn btn-primary mt-5">Start a report</Link>
+        </div>
+      </div>
+    );
+  }
 
   const { data: reports, error } = await supabase
     .from("reports")

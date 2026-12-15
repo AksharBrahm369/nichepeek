@@ -25,6 +25,12 @@ The report has a market map (closeness against price), a ranked competitor list 
 - Optional: a **Tavily** key (https://tavily.com). It adds a second search source and reads pages that block normal requests. Recommended for best coverage.
 - A **Supabase** project URL, publishable key, and service-role key.
 
+For a fresh setup, copy `.env.example` to `.env.local` and fill in the required
+values. At least one search provider and one AI provider are required. Supabase
+is required for sign-in, credits, and saved reports. Multiple AI keys can be
+placed in `GEMINI_API_KEYS` or `ANTHROPIC_API_KEYS`, separated by commas; the
+server rotates between them when handling requests.
+
 A report uses roughly 20 to 35 searches.
 
 ## Run it
@@ -36,6 +42,17 @@ npm install
 Copy-Item .env.example .env.local
 npm run dev
 ```
+
+For background report processing, run the Inngest Dev Server in a second terminal
+while Next.js is running:
+
+```powershell
+npx inngest-cli@latest dev -u http://localhost:3000/api/inngest
+```
+
+Then open the Inngest dashboard shown by the CLI and confirm `run-report` is
+registered. In production, set `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, and
+configure the deployed `/api/inngest` URL in the Inngest dashboard.
 
 Open `.env.local` and add your API keys and Supabase project values. Get the service-role key from your Supabase project's API settings; keep it server-only and do not prefix it with `NEXT_PUBLIC_`. Restart the dev server after changing the file.
 

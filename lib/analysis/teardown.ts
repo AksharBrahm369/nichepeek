@@ -18,11 +18,34 @@ export async function teardownCompetitor(intake: Intake, researched: ResearchedC
     system: TEARDOWN_SYSTEM,
     prompt: teardownPrompt(intake, researched, researched.pages),
     schema: teardownOutputSchema,
-    maxTokens: 5_000,
+    maxTokens: 3_000,
   });
 
   if (!output.isRealProduct) throw new NotAProductError(`${researched.name} is not a product website`);
   return verifyTeardown(output, researched, id);
+}
+
+/** Keeps a verified site in the report when enrichment AI is temporarily unavailable. */
+export function minimalCompetitor(researched: ResearchedCompetitor, id: string): Competitor {
+  const own = researched.pages.find((page) => page.kind === "own_site");
+  const candidate = own?.text.split(/\n+/).map((line) => line.trim()).find((line) => line.length >= 3)?.slice(0, 240) ?? null;
+  const verifiedHeadline = candidate && own && quoteAppears(candidate, own.text)
+    ? { value: candidate, sourceIds: [own.sourceId], quote: candidate }
+    : { value: null, sourceIds: [], quote: null };
+  return {
+    id,
+    name: researched.name,
+    websiteUrl: researched.websiteUrl,
+    type: researched.type,
+    description: "Details could not be read right now.",
+    closenessReason: "Details could not be read right now",
+    headline: verifiedHeadline,
+    targetAudience: { value: null, sourceIds: [], quote: null },
+    features: [],
+    pricing: { summary: null, entryPrice: null, currency: null, billingPeriod: "unknown", monthlyPrice: null, hasFreePlan: null, hasFreeTrial: null, sourceIds: [], quote: null },
+    similarity: scoreSimilarity({ problem: 0, customer: 0, features: 0, price: 0, distribution: 0 }),
+    strengths: [], weaknesses: [], customerVoice: [], pagesRead: researched.ownPageCount, status: "verified",
+  };
 }
 
 export function verifyTeardown(output: TeardownOutput, researched: ResearchedCompetitor, id: string): Competitor {

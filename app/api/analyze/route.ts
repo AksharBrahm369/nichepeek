@@ -1,146 +1,50 @@
-import { runAnalysis } from "@/lib/analysis/pipeline";
+import { inngest } from "@/lib/inngest/client";
 import { getAiConfig } from "@/lib/ai/config";
-import { withAnalysisDeadline } from "@/lib/ai/deadline";
 import { intakeFormSchema, toIntake } from "@/lib/schemas/intake";
-import type { AnalyzeEvent, AnalyzeStage } from "@/lib/schemas/report";
-import { failReport, reserveReport, saveReport } from "@/lib/reportPersistence";
+import { reserveReport } from "@/lib/reportPersistence";
 import { isSearchConfigured } from "@/lib/search";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createReportPersistence } from "@/lib/supabase/reportPersistence";
+import { runAnalysis } from "@/lib/analysis/pipeline";
+import { saveLocalReport } from "@/lib/localReports";
+import { randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-// A full analysis makes several searches, page reads and AI calls.
-export const maxDuration = 300;
-const ANALYSIS_DEADLINE_MS = 240_000;
 
 export async function POST(request: Request) {
-  const sessionClient = await createClient();
-  const { data: { user }, error: authError } = await sessionClient.auth.getUser();
-  if (authError) {
-    return Response.json({ error: "Could not verify your sign-in. Please try again." }, { status: 401 });
-  }
-  if (!user) {
-    return Response.json({ error: "Sign in before starting a report." }, { status: 401 });
-  }
-
-  const missing = missingConfig();
-  if (missing.length) {
-    return Response.json(
-      { error: `The server is missing: ${missing.join(", ")}. Add them to .env.local and restart.` },
-      { status: 503 },
-    );
-  }
-
-  const body = await request.json().catch(() => null);
-  const parsed = intakeFormSchema.safeParse(body);
-  if (!parsed.success) {
-    return Response.json(
-      { error: "Some answers are missing or invalid.", issues: parsed.error.flatten().fieldErrors },
-      { status: 400 },
-    );
-  }
-  const intake = toIntake(parsed.data);
-
-  let persistence;
-  let reportId: string | null;
-  try {
-    persistence = createReportPersistence(createAdminClient());
-    reportId = await reserveReport(persistence, user.id, intake);
-  } catch (error) {
-    console.error("[analyze] Could not reserve report", error);
-    return Response.json({ error: "The report could not be started. Please try again." }, { status: 500 });
-  }
-  if (!reportId) {
-    return Response.json({ error: "You have no reports left. Buy a report to continue." }, { status: 402 });
-  }
-
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      let currentStage: AnalyzeStage = "plan";
-      let currentMessage = "Starting the analysis";
-      const send = (event: AnalyzeEvent) => {
-        const chunk = encoder.encode(`${JSON.stringify(event)}\n`);
-        try {
-          controller.enqueue(chunk);
-        } catch {
-          // The client disconnected; keep going quietly.
-        }
-      };
-      const keepAlive = setInterval(() => {
-        send({ type: "progress", stage: currentStage, message: `Still working: ${currentMessage}` });
-      }, 15_000);
-
-      try {
-        const report = await withAnalysisDeadline(ANALYSIS_DEADLINE_MS, () =>
-          runAnalysis(intake, {
-            progress: (stage, message) => {
-              currentStage = stage;
-              currentMessage = message;
-              send({ type: "progress", stage, message });
-            },
-            found: (name, url) => send({ type: "found", name, url }),
-          }),
-        );
-        await saveReport(persistence, reportId, report);
-        send({ type: "result", id: reportId, report });
-      } catch (error) {
-        console.error("[analyze]", error);
-        const message = friendlyError(error);
-        try {
-          await failReport(persistence, reportId, message);
-          send({ type: "error", message });
-        } catch (persistenceError) {
-          console.error("[analyze] Could not mark failed report or refund its credit", persistenceError);
-          send({ type: "error", message: "The report could not be completed or its credit updated. Please contact support." });
-        }
-      } finally {
-        clearInterval(keepAlive);
-        try {
-          controller.close();
-        } catch {
-          // The client may have disconnected while analysis continued to save.
-        }
-      }
-    },
-  });
-
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "application/x-ndjson; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
-      "X-Accel-Buffering": "no",
-    },
-  });
-}
-
-function missingConfig(): string[] {
+  const localCheck = isLocalhost(request);
+  const session = localCheck ? null : await createClient();
+  const { data: { user }, error: authError } = session
+    ? await session.auth.getUser()
+    : { data: { user: null }, error: null };
+  if ((authError || !user) && !localCheck) return Response.json({ error: "Sign in before starting a report." }, { status: 401 });
   const missing: string[] = [];
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
+  if (!localCheck && !process.env.SUPABASE_SERVICE_ROLE_KEY) missing.push("SUPABASE_SERVICE_ROLE_KEY");
   if (!isSearchConfigured()) missing.push("SERPER_API_KEY (or TAVILY_API_KEY)");
-  if (!getAiConfig()) {
-    missing.push(process.env.AI_PROVIDER === "anthropic" ? "ANTHROPIC_API_KEY" : "GEMINI_API_KEY");
+  if (!getAiConfig()) missing.push("GEMINI_API_KEY or ANTHROPIC_API_KEY");
+  if (missing.length) return Response.json({ error: `The server is missing: ${missing.join(", ")}.` }, { status: 503 });
+  const parsed = intakeFormSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "Some answers are missing or invalid.", issues: parsed.error.flatten().fieldErrors }, { status: 400 });
+  const intake = toIntake(parsed.data);
+  if (localCheck && !user) {
+    const reportId = randomUUID();
+    const report = await runAnalysis(intake, { progress: () => {}, found: () => {} });
+    saveLocalReport(reportId, report);
+    return Response.json({ reportId }, { status: 202 });
   }
-  return missing;
+  if (!user) return Response.json({ error: "Sign in before starting a report." }, { status: 401 });
+  const persistence = createReportPersistence(createAdminClient());
+  const reportId = await reserveReport(persistence, user.id, intake);
+  if (!reportId) return Response.json({ error: "You have no reports left. Buy a report to continue." }, { status: 402 });
+  await createAdminClient().from("report_events").insert({ report_id: reportId, stage: "plan", message: "Report queued" });
+  await inngest.send({ name: "report/requested", data: { reportId, userId: user.id } });
+  return Response.json({ reportId }, { status: 202 });
 }
 
-function friendlyError(error: unknown): string {
-  const message = error instanceof Error ? error.message : "Something went wrong.";
-  if (/network|fetch failed|failed to fetch|connection reset|socket hang up/i.test(message)) {
-    return "A temporary network problem interrupted the analysis. Your credit has been refunded; please try again.";
-  }
-  if (/analysis deadline exceeded/i.test(message)) {
-    return "This analysis took too long to finish. Your credit has been refunded; please try again.";
-  }
-  if (/\(401\)|\(403\)/.test(message)) return "An API key was rejected. Check the keys in .env.local.";
-  if (/\((429|503)\)/.test(message)) {
-    const retry = message.match(/Retry after (\d+) seconds\./)?.[1];
-    return retry
-      ? `An API rate limit was reached. Try again in ${retry} seconds.`
-      : "An API rate limit was reached. Gemini did not provide an exact reset time; try again shortly.";
-  }
-  if (/timeout|aborted/i.test(message)) return "A service took too long to respond. Please try again.";
-  return message;
+function isLocalhost(request: Request): boolean {
+  if (process.env.NODE_ENV === "production") return false;
+  const host = request.headers.get("host")?.split(":")[0].toLowerCase();
+  return host === "localhost" || host === "127.0.0.1" || host === "[::1]";
 }

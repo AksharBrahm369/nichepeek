@@ -55,7 +55,7 @@ export function compactName(name: string): string {
 
 /** True when the page text or title mentions the product name. */
 export function pageMentionsName(name: string, pageText: string, pageUrl: string): boolean {
-  const compact = compactName(name);
+  const compact = compactName(name.replace(/\b(app|hq|io|inc|llc|ltd|corp|co)\b/gi, ""));
   if (!compact) return false;
   const text = compactName(pageText.slice(0, 20_000));
   const host = compactName(new URL(pageUrl).hostname);

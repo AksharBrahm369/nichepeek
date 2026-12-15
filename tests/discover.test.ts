@@ -19,7 +19,7 @@ describe("runDiscovery", () => {
       "https://two.example",
       "https://three.example",
     ]);
-    expect(searchSpy).toHaveBeenNthCalledWith(1, "first query", { country: "in", num: 10, broad: true });
-    expect(searchSpy).toHaveBeenNthCalledWith(2, "second query", { country: "in", num: 10, broad: true });
+    expect(searchSpy).toHaveBeenNthCalledWith(1, "first query", { country: "in", num: 8, broad: false });
+    expect(searchSpy).toHaveBeenNthCalledWith(2, "second query", { country: "in", num: 8, broad: false });
   });
 });

@@ -49,7 +49,7 @@ export interface TeardownPage {
 export function teardownPrompt(intake: Intake, competitor: { name: string; type: string }, pages: TeardownPage[]): string {
   const own = pages.filter((p) => p.kind === "own_site");
   const reviews = pages.filter((p) => p.kind === "review");
-  const block = (p: TeardownPage) => `=== ${p.sourceId} (${p.url}) ===\n${p.text}`;
+  const block = (p: TeardownPage) => `=== ${p.sourceId} (${p.url}) ===\n${p.text.slice(0, 6_000)}`;
 
   return `The business we are helping:
 ${describeIntake(intake)}
@@ -59,7 +59,7 @@ Competitor: ${competitor.name} (type: ${competitor.type})
 THE COMPETITOR'S OWN PAGES:
 ${own.map(block).join("\n\n")}
 
-${reviews.length ? `WHAT PEOPLE SAY ABOUT IT (Google results from review sites and forums):\n${reviews.map(block).join("\n\n")}` : "No review results were found."}
+${reviews.length ? `WHAT PEOPLE SAY ABOUT IT (Google results from review sites and forums):\n${reviews.slice(0, 5).map(block).join("\n\n")}` : "No review results were found."}
 
 Record facts about ${competitor.name}.
 

@@ -1,7 +1,15 @@
 import type { z } from "zod";
-import { getAiConfig } from "./config";
+import { getAiConfig, getConfiguredAiConfigs } from "./config";
 import { AiOutputTruncatedError, callProvider } from "./providers";
 import { parseJsonText } from "@/lib/utils/json";
+
+let activeCalls = 0;
+const waiters: (() => void)[] = [];
+async function acquireAiSlot(): Promise<() => void> {
+  if (activeCalls >= 2) await new Promise<void>((resolve) => waiters.push(resolve));
+  activeCalls++;
+  return () => { activeCalls--; waiters.shift()?.(); };
+}
 
 export interface GenerateJsonOptions<T extends z.ZodTypeAny> {
   /** Short name used in logs, e.g. "plan" or "teardown". */
@@ -11,6 +19,7 @@ export interface GenerateJsonOptions<T extends z.ZodTypeAny> {
   schema: T;
   maxTokens?: number;
   retryMaxTokens?: number;
+  model?: string;
 }
 
 /**
@@ -32,21 +41,30 @@ export async function generateJson<T extends z.ZodTypeAny>(
     const started = Date.now();
     let text: string;
     try {
-      text = await callProvider(config, {
-        system,
-        prompt,
-        maxTokens: attempt === 1 ? maxTokens : options.retryMaxTokens ?? maxTokens,
-      });
+      const release = await acquireAiSlot();
+      const started = Date.now();
+      try {
+        const request = { system, prompt, model: options.model, maxTokens: attempt === 1 ? maxTokens : options.retryMaxTokens ?? maxTokens };
+        let lastError: unknown;
+        for (const provider of getConfiguredAiConfigs()) {
+          try {
+            text = await callProvider(provider, request);
+            console.info(`[ai] task=${options.task} provider=${provider.provider} ms=${Date.now() - started}`);
+            lastError = undefined;
+            break;
+          } catch (error) {
+            lastError = error;
+            console.warn(`[ai] task=${options.task} provider=${provider.provider} failed; trying next provider`);
+          }
+        }
+        if (!text!) throw lastError ?? new Error("No AI provider responded");
+      } finally { release(); }
     } catch (error) {
       if (!(error instanceof AiOutputTruncatedError)) throw error;
       lastError = error.message;
       prompt = retryPrompt(options.prompt, lastError);
       continue;
     }
-    console.info(
-      `[ai] task=${options.task} provider=${config.provider} model=${config.model} attempt=${attempt} ms=${Date.now() - started}`,
-    );
-
     try {
       const result = options.schema.safeParse(parseJsonText(text));
       if (result.success) return result.data;
