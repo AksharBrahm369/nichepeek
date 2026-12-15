@@ -26,5 +26,27 @@ export function ReportStatusView({ reportId, initial }: { reportId: string; init
     return <div className="mx-auto max-w-2xl px-5 pt-20"><h1 className="text-[2.2rem]">The report has not started yet</h1><p className="mt-3 text-ink-2">Our background worker may be offline.</p></div>;
   }
   const lines: ProgressLine[] = status.events.map((event) => ({ stage: event.stage, message: event.message, at: Date.parse(event.created_at) }));
-  return <AnalysisProgress stage={lines.at(-1)?.stage ?? "plan"} lines={lines} found={status.competitors.map((competitor) => ({ name: competitor.name, url: competitor.websiteUrl }))} />;
+  const found = extractConfirmedCompetitors(status.competitors, status.events);
+  return <AnalysisProgress stage={lines.at(-1)?.stage ?? "plan"} lines={lines} found={found} />;
+}
+
+function extractConfirmedCompetitors(
+  competitors: { name: string; websiteUrl: string | null }[],
+  events: { stage: AnalyzeStage; message: string }[],
+): { name: string; url: string | null }[] {
+  if (competitors.length) return competitors.map((c) => ({ name: c.name, url: c.websiteUrl }));
+  const seen = new Set<string>();
+  const found: { name: string; url: string | null }[] = [];
+  for (const event of events) {
+    if (event.stage !== "verify" || !event.message.startsWith("Confirmed ")) continue;
+    const rest = event.message.slice("Confirmed ".length);
+    const httpsIndex = rest.lastIndexOf(" at https://");
+    const urlIndex = httpsIndex === -1 ? rest.lastIndexOf(" at http://") : httpsIndex;
+    const name = (urlIndex === -1 ? rest : rest.slice(0, urlIndex)).trim();
+    const url = urlIndex === -1 ? null : rest.slice(urlIndex + " at ".length).trim();
+    if (!name || seen.has(name)) continue;
+    seen.add(name);
+    found.push({ name, url });
+  }
+  return found;
 }
