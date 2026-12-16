@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   const intake = toIntake(parsed.data);
   if (localCheck && !user) {
     const reportId = randomUUID();
-    const report = await runAnalysis(intake, { progress: () => {}, found: () => {} });
+    const report = await runAnalysis(intake, { progress: () => { }, found: () => { } });
     saveLocalReport(reportId, report);
     return Response.json({ reportId }, { status: 202 });
   }
@@ -38,20 +38,29 @@ export async function POST(request: Request) {
   const persistence = createReportPersistence(createAdminClient());
   let reportId: string | null = null;
   try {
-    reportId = await reserveReport(persistence, user.id, intake);
+    reportId = isAdminEmail(user.email)
+      ? await persistence.createRunningReport(user.id, intake, new Date().toISOString())
+      : await reserveReport(persistence, user.id, intake);
     if (!reportId) return Response.json({ error: "You have no reports left. Buy a report to continue." }, { status: 402 });
     await createAdminClient().from("report_events").insert({ report_id: reportId, stage: "plan", message: "Report queued" });
     await inngest.send({ name: "report/requested", data: { reportId, userId: user.id } });
     return Response.json({ reportId }, { status: 202 });
   } catch (error) {
     console.error("[analyze] could not queue report", error);
-    if (reportId) await failReport(persistence, reportId, "The report could not be queued. Your credit has been refunded.").catch(() => {});
+    if (reportId) await failReport(persistence, reportId, "The report could not be queued. Your credit has been refunded.").catch(() => { });
     const detail = error instanceof Error ? error.message : "";
     const hint = /event key|signing|inngest/i.test(detail)
       ? "The background worker is not connected (INNGEST_EVENT_KEY is missing on the server)."
       : "The report could not be queued. Your credit has been refunded.";
     return Response.json({ error: hint }, { status: 500 });
   }
+}
+
+function isAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const raw = process.env.ADMIN_EMAILS ?? "";
+  const admins = raw.split(/[\s,;]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return admins.includes(email.trim().toLowerCase());
 }
 
 function isLocalhost(request: Request): boolean {
